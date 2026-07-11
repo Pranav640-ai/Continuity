@@ -1,0 +1,87 @@
+{
+  "services": [
+    {
+      "pattern": "immunization|vaccination|vaccine outreach",
+      "service": "Immunization Outreach",
+      "category": "health outreach"
+    },
+    {
+      "pattern": "mental health|psychosocial|counselling|counseling",
+      "service": "Mental Health Support",
+      "category": "mental health"
+    },
+    {
+      "pattern": "sanitation|latrine|hygiene kit|wash service",
+      "service": "WASH Support",
+      "category": "wash"
+    },
+    {
+      "pattern": "education support|temporary learning|school supplies",
+      "service": "Education Support",
+      "category": "education"
+    },
+    {
+      "pattern": "blanket distribution|winter kit|non food item|nfi",
+      "service": "Non-Food Item Distribution",
+      "category": "emergency supply"
+    }
+  ],
+  "risk_reasons": [
+    {
+      "pattern": "warehouse closed|warehouse inaccessible|warehouse locked",
+      "reason": "Warehouse access is disrupting service continuity.",
+      "risk_type": "ACCESS"
+    },
+    {
+      "pattern": "vendor failed|vendor cancelled|supplier cancelled",
+      "reason": "A supplier or vendor cannot continue.",
+      "risk_type": "PARTNER_GAP"
+    },
+    {
+      "pattern": "permit delayed|permission delayed|approval delayed",
+      "reason": "Required permission is delayed.",
+      "risk_type": "ACCESS"
+    },
+    {
+      "pattern": "cold chain failure|refrigerator failed|vaccine fridge",
+      "reason": "Cold-chain capacity is at risk.",
+      "risk_type": "LOGISTICS"
+    },
+    {
+      "pattern": "strike|labor action|staff protest",
+      "reason": "Staff availability is disrupted.",
+      "risk_type": "STAFFING"
+    }
+  ],
+  "deadlines": [
+    "by monday",
+    "by tuesday",
+    "by wednesday",
+    "by thursday",
+    "by friday",
+    "by saturday",
+    "by sunday",
+    "before monday",
+    "before friday",
+    "before next distribution",
+    "before the next clinic"
+  ],
+  "affected_groups": [
+    {
+      "pattern": "infants|babies|newborns",
+      "label": "Infants"
+    },
+    {
+      "pattern": "adolescent girls|teen girls",
+      "label": "Adolescent girls"
+    },
+    {
+      "pattern": "refugee families|refugees",
+      "label": "Refugee families"
+    },
+    {
+      "pattern": "host community|host families",
+      "label": "Host community"
+    }
+  ]
+}

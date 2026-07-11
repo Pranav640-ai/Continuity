@@ -1,0 +1,67 @@
+[
+  {
+    "channel": "health-programs",
+    "location": "Village B",
+    "text": "Our maternal health mobile clinic funding ends in 3 weeks."
+  },
+  {
+    "channel": "field-updates",
+    "location": "Village B",
+    "text": "Village B still has no replacement partner after July."
+  },
+  {
+    "channel": "field-updates",
+    "location": "Village B",
+    "text": "Mothers and children depend on this clinic every week."
+  },
+  {
+    "channel": "partner-updates",
+    "location": "Village B",
+    "text": "HopeAid has one mobile health team available near District C."
+  },
+  {
+    "channel": "tb-programs",
+    "location": "Village A",
+    "text": "TB medicine distribution stock will finish in 10 days."
+  },
+  {
+    "channel": "tb-programs",
+    "location": "Village A",
+    "text": "Village A still has no replacement partner assigned."
+  },
+  {
+    "channel": "tb-programs",
+    "location": "Village A",
+    "text": "TB patients depend on medicine pickup every day."
+  },
+  {
+    "channel": "school-programs",
+    "location": "Village C",
+    "text": "School feeding program donor funding ends next month."
+  },
+  {
+    "channel": "school-programs",
+    "location": "Village C",
+    "text": "Village C still has no replacement partner after July."
+  },
+  {
+    "channel": "school-programs",
+    "location": "Village C",
+    "text": "School children depend on this program every week."
+  },
+  {
+    "channel": "nutrition-updates",
+    "location": "Village D",
+    "text": "Nutrition support has no confirmed partner after July."
+  },
+  {
+    "channel": "nutrition-updates",
+    "location": "Village D",
+    "text": "Village D malnourished children still need weekly support."
+  },
+  {
+    "channel": "nutrition-updates",
+    "location": "Village D",
+    "text": "Funding review is pending for the nutrition case."
+  }
+]

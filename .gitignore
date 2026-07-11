@@ -1,0 +1,37 @@
+.env
+.env.*
+!.env.example
+.venv/
+.agents/
+.codex/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+.coverage
+coverage.xml
+htmlcov/
+*.log
+*.tmp
+*.bak
+*.old
+*.orig
+test_continuitybridge_*.db
+data/continuitybridge.db
+*.sqlite
+*.sqlite3
+*.db
+
+# Local model/export artifacts can be very large; use hosted model APIs or
+# document download steps instead of committing weights.
+model1/
+model2/
+model3/
+models/
+models2/
+*.pt
+*.pth
+*.safetensors
+*.onnx
+*.zip

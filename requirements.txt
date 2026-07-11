@@ -1,0 +1,13 @@
+python-dotenv==1.2.2
+slack_bolt==1.28.0
+slack_sdk==3.42.0
+requests
+fastapi
+uvicorn
+apscheduler
+torch
+transformers
+safetensors
+protobuf
+rapidfuzz
+pytest

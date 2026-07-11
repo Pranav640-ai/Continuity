@@ -1,0 +1,286 @@
+[
+  {
+    "partner_id": "medreach",
+    "name": "MedReach",
+    "approval_status": "APPROVED",
+    "services_supported": [
+      "TB Medicine Distribution",
+      "Health",
+      "Community Health"
+    ],
+    "coverage_locations": [
+      "Village A"
+    ],
+    "capacity_status": "AVAILABLE",
+    "current_load": 0,
+    "max_load": 3,
+    "notification_channel": "C0BB036GU86",
+    "contact_channel": "C0BB036GU86",
+    "slack_user_id": "",
+    "constraints": [],
+    "last_response_status": "NONE",
+    "last_response_at": "",
+    "score_weights": {
+      "service_match": 40,
+      "location_match": 30,
+      "capacity": 15,
+      "past_response": 10,
+      "urgency": 5
+    },
+    "distance_km": 11,
+    "notes": "Can rapidly cover TB medicine distribution routes.",
+    "services": [
+      "TB Medicine Distribution",
+      "Health",
+      "Community Health"
+    ],
+    "nearby_locations": [
+      "Village A"
+    ],
+    "capacity": "available"
+  },
+  {
+    "partner_id": "hopeaid",
+    "name": "HopeAid",
+    "approval_status": "APPROVED",
+    "services_supported": [
+      "Maternal Health Mobile Clinic",
+      "Health Outreach",
+      "Maternal Health"
+    ],
+    "coverage_locations": [
+      "Village B"
+    ],
+    "capacity_status": "LIMITED",
+    "current_load": 1,
+    "max_load": 3,
+    "notification_channel": "C0BAYNXN9U5",
+    "contact_channel": "C0BAYNXN9U5",
+    "slack_user_id": "",
+    "constraints": [],
+    "last_response_status": "ACCEPTED",
+    "last_response_at": "2026-06-23T10:04:23.262296+00:00",
+    "score_weights": {
+      "service_match": 40,
+      "location_match": 30,
+      "capacity": 15,
+      "past_response": 10,
+      "urgency": 5
+    },
+    "distance_km": 18,
+    "notes": "Strong field team for maternal health outreach.",
+    "services": [
+      "Maternal Health Mobile Clinic",
+      "Health Outreach",
+      "Maternal Health"
+    ],
+    "nearby_locations": [
+      "Village B"
+    ],
+    "capacity": "limited"
+  },
+  {
+    "partner_id": "foodline",
+    "name": "FoodLine",
+    "approval_status": "APPROVED",
+    "services_supported": [
+      "School Feeding Program",
+      "Food Security",
+      "Emergency Food Distribution"
+    ],
+    "coverage_locations": [
+      "Village C"
+    ],
+    "capacity_status": "LIMITED",
+    "current_load": 2,
+    "max_load": 3,
+    "notification_channel": "C0BBWDE6LJC",
+    "contact_channel": "C0BBWDE6LJC",
+    "slack_user_id": "",
+    "constraints": [],
+    "last_response_status": "ACCEPTED",
+    "last_response_at": "2026-06-22T21:13:41.420803+00:00",
+    "score_weights": {
+      "service_match": 40,
+      "location_match": 30,
+      "capacity": 15,
+      "past_response": 10,
+      "urgency": 5
+    },
+    "distance_km": 9,
+    "notes": "Specialized in emergency school feeding and food distribution continuity.",
+    "services": [
+      "School Feeding Program",
+      "Food Security",
+      "Emergency Food Distribution"
+    ],
+    "nearby_locations": [
+      "Village C"
+    ],
+    "capacity": "limited",
+    "approved_by": "U0BAGH0JZUK",
+    "approved_at": "2026-06-23T13:06:00.961312+00:00"
+  },
+  {
+    "partner_id": "childcare-relief",
+    "name": "ChildCare Relief",
+    "approval_status": "APPROVED",
+    "services_supported": [
+      "Nutrition Support",
+      "Child Nutrition",
+      "Nutrition"
+    ],
+    "coverage_locations": [
+      "Village D"
+    ],
+    "capacity_status": "AVAILABLE",
+    "current_load": 0,
+    "max_load": 3,
+    "notification_channel": "C0BALLSPMTR",
+    "contact_channel": "C0BALLSPMTR",
+    "slack_user_id": "",
+    "constraints": [],
+    "last_response_status": "NONE",
+    "last_response_at": "",
+    "score_weights": {
+      "service_match": 40,
+      "location_match": 30,
+      "capacity": 15,
+      "past_response": 10,
+      "urgency": 5
+    },
+    "distance_km": 10,
+    "notes": "Focused on nutrition continuity for vulnerable children.",
+    "services": [
+      "Nutrition Support",
+      "Child Nutrition",
+      "Nutrition"
+    ],
+    "nearby_locations": [
+      "Village D"
+    ],
+    "capacity": "available"
+  },
+  {
+    "partner_id": "carebridge-ngo",
+    "name": "CareBridge NGO",
+    "approval_status": "PENDING_REVIEW",
+    "services_supported": [
+      "Maternal Health",
+      "Child Health"
+    ],
+    "coverage_locations": [
+      "Village B",
+      "Village D"
+    ],
+    "capacity_status": "LIMITED",
+    "current_load": 1,
+    "max_load": 2,
+    "notification_channel": "#partner-carebridge",
+    "contact_channel": "#partner-carebridge",
+    "slack_user_id": "",
+    "constraints": [
+      "Pending approval"
+    ],
+    "last_response_status": "NONE",
+    "last_response_at": "",
+    "score_weights": {
+      "service_match": 40,
+      "location_match": 30,
+      "capacity": 15,
+      "past_response": 10,
+      "urgency": 5
+    },
+    "distance_km": 12,
+    "notes": "Can support short-term coverage and referrals after approval.",
+    "services": [
+      "Maternal Health",
+      "Child Health"
+    ],
+    "nearby_locations": [
+      "Village B",
+      "Village D"
+    ],
+    "capacity": "limited"
+  },
+  {
+    "partner_id": "healthreach",
+    "name": "HealthReach",
+    "approval_status": "INACTIVE",
+    "services_supported": [
+      "Maternal Health",
+      "Community Health"
+    ],
+    "coverage_locations": [
+      "Village A",
+      "Village B"
+    ],
+    "capacity_status": "UNKNOWN",
+    "current_load": 0,
+    "max_load": 3,
+    "notification_channel": "#partner-healthreach",
+    "contact_channel": "#partner-healthreach",
+    "slack_user_id": "",
+    "constraints": [
+      "Inactive"
+    ],
+    "last_response_status": "NONE",
+    "last_response_at": "",
+    "score_weights": {
+      "service_match": 40,
+      "location_match": 30,
+      "capacity": 15,
+      "past_response": 10,
+      "urgency": 5
+    },
+    "distance_km": 24,
+    "notes": "Inactive until re-approved.",
+    "services": [
+      "Maternal Health",
+      "Community Health"
+    ],
+    "nearby_locations": [
+      "Village A",
+      "Village B"
+    ],
+    "capacity": "unknown"
+  },
+  {
+    "partner_id": "fooder",
+    "name": "Fooder",
+    "approval_status": "APPROVED",
+    "services_supported": [
+      "School Feeding Programme"
+    ],
+    "coverage_locations": [
+      "Village D"
+    ],
+    "capacity_status": "UNKNOWN",
+    "current_load": 0,
+    "max_load": 3,
+    "notification_channel": "C0BAKG6M9V3",
+    "slack_user_id": "",
+    "constraints": [],
+    "last_response_status": "NONE",
+    "last_response_at": "",
+    "approved_by": "U0BAGH0JZUK",
+    "approved_at": "2026-06-23T20:16:26.321642+00:00",
+    "score_weights": {
+      "service_match": 40,
+      "location_match": 30,
+      "capacity": 15,
+      "past_response": 10,
+      "urgency": 5
+    },
+    "contact_channel": "C0BAKG6M9V3",
+    "distance_km": 0,
+    "notes": "",
+    "services": [
+      "School Feeding Programme"
+    ],
+    "nearby_locations": [
+      "Village D"
+    ],
+    "capacity": "unknown"
+  }
+]
