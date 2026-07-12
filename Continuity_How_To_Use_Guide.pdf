@@ -1,0 +1,470 @@
+%PDF-1.4
+%‚„œ”
+1 0 obj
+<< /Type /Catalog /Pages 2 0 R >>
+endobj
+2 0 obj
+<< /Type /Pages /Kids [ 5 0 R 7 0 R 9 0 R 11 0 R 13 0 R ] /Count 5 >>
+endobj
+3 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica >>
+endobj
+4 0 obj
+<< /Type /Font /Subtype /Type1 /BaseFont /Helvetica-Bold >>
+endobj
+5 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 6 0 R >>
+endobj
+6 0 obj
+<< /Length 3958 >>
+stream
+BT
+/F2 20 Tf 54 734.0 Td (Continuity How-To-Use Guide) Tj
+-54 -734.0 Td
+/F1 10.5 Tf 54 710.0 Td (A practical guide for setting up, testing, and demoing Continuity inside Slack.) Tj
+-54 -710.0 Td
+/F1 10.5 Tf 54 692.0 Td (Continuity is a Slack-native service continuity agent for humanitarian teams. It) Tj
+-54 -692.0 Td
+/F1 10.5 Tf 54 677.0 Td (watches operational channels, detects service-risk messages, creates cases, finds or) Tj
+-54 -677.0 Td
+/F1 10.5 Tf 54 662.0 Td (proposes backup providers, routes approvals, and tracks partner responses until the) Tj
+-54 -662.0 Td
+/F1 10.5 Tf 54 647.0 Td (service is covered.) Tj
+-54 -647.0 Td
+/F2 14 Tf 54 624.0 Td (1. What Continuity Is For) Tj
+-54 -624.0 Td
+/F1 10.5 Tf 54 606.0 Td (Continuity is built for teams coordinating critical services such as school feeding,) Tj
+-54 -606.0 Td
+/F1 10.5 Tf 54 591.0 Td (medicine distribution, mobile clinics, shelter support, water delivery, or emergency) Tj
+-54 -591.0 Td
+/F1 10.5 Tf 54 576.0 Td (food distribution.) Tj
+-54 -576.0 Td
+/F1 10.5 Tf 54 558.0 Td (It is not a generic chatbot. It is a workflow agent that turns scattered Slack) Tj
+-54 -558.0 Td
+/F1 10.5 Tf 54 543.0 Td (messages into a structured continuity case.) Tj
+-54 -543.0 Td
+/F1 10.5 Tf 54 525.0 Td (The core problem: a provider, stock source, route, staff team, or funding stream may) Tj
+-54 -525.0 Td
+/F1 10.5 Tf 54 510.0 Td (fail before the service itself fails. Continuity helps the team catch that early and) Tj
+-54 -510.0 Td
+/F1 10.5 Tf 54 495.0 Td (act inside Slack.) Tj
+-54 -495.0 Td
+/F2 14 Tf 54 472.0 Td (2. People And Roles) Tj
+-54 -472.0 Td
+/F1 10.5 Tf 54 454.0 Td (Admin: configures the workspace, monitored channels, approval routing, provider) Tj
+-54 -454.0 Td
+/F1 10.5 Tf 54 439.0 Td (directory, and demo or production mode.) Tj
+-54 -439.0 Td
+/F1 10.5 Tf 54 421.0 Td (Coordinator: investigates risks, finds replacement providers, drafts handoffs,) Tj
+-54 -421.0 Td
+/F1 10.5 Tf 54 406.0 Td (escalates urgent cases, and confirms next steps.) Tj
+-54 -406.0 Td
+/F1 10.5 Tf 54 388.0 Td (Approver: reviews handoff approvals, approves provider registrations, and signs off) Tj
+-54 -388.0 Td
+/F1 10.5 Tf 54 373.0 Td (before a partner is contacted.) Tj
+-54 -373.0 Td
+/F1 10.5 Tf 54 355.0 Td (Provider / Partner: receives a request and can accept, decline, or ask for more) Tj
+-54 -355.0 Td
+/F1 10.5 Tf 54 340.0 Td (information.) Tj
+-54 -340.0 Td
+/F1 10.5 Tf 54 322.0 Td (Field staff or local reps: speak naturally in monitored Slack channels. They do not) Tj
+-54 -322.0 Td
+/F1 10.5 Tf 54 307.0 Td (need to file a separate report for autopilot to notice a risk.) Tj
+-54 -307.0 Td
+/F2 14 Tf 54 284.0 Td (3. Slack Channels To Create) Tj
+-54 -284.0 Td
+/F1 10.5 Tf 54 266.0 Td (Create at least one monitored operations channel, for example #ops-koramangala. This) Tj
+-54 -266.0 Td
+/F1 10.5 Tf 54 251.0 Td (is where real service messages are posted.) Tj
+-54 -251.0 Td
+/F1 10.5 Tf 54 233.0 Td (Create one approval channel, for example #continuity-approvals. New risk cards and) Tj
+-54 -233.0 Td
+/F1 10.5 Tf 54 218.0 Td (approval cards should go here.) Tj
+-54 -218.0 Td
+/F1 10.5 Tf 54 200.0 Td (Create one escalation channel, for example #continuity-escalations. Urgent or manually) Tj
+-54 -200.0 Td
+/F1 10.5 Tf 54 185.0 Td (escalated cases go here.) Tj
+-54 -185.0 Td
+/F1 10.5 Tf 54 167.0 Td (Create one digest channel, for example #continuity-digest. Daily summaries and) Tj
+-54 -167.0 Td
+/F1 10.5 Tf 54 152.0 Td (external watch alerts can go here.) Tj
+-54 -152.0 Td
+/F1 10.5 Tf 54 134.0 Td (Create partner channels only if a provider wants channel-based notifications.) Tj
+-54 -134.0 Td
+/F1 10.5 Tf 54 119.0 Td (Otherwise use a Slack user route for direct messages.) Tj
+-54 -119.0 Td
+/F2 14 Tf 54 96.0 Td (4. Running The App) Tj
+-54 -96.0 Td
+/F1 10.5 Tf 54 78.0 Td (From PowerShell in the project folder:) Tj
+-54 -78.0 Td
+/F1 8 Tf 54 28 Td (Continuity How-To-Use Guide) Tj
+488 0 Td (Page 1 of 5) Tj
+ET
+endstream
+endobj
+7 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 8 0 R >>
+endobj
+8 0 obj
+<< /Length 3444 >>
+stream
+BT
+/F1 10.5 Tf 54 734.0 Td (  .\\.venv\\Scripts\\Activate.ps1) Tj
+-54 -734.0 Td
+/F1 10.5 Tf 54 718.0 Td (  uvicorn mcp_server:app --port 8080) Tj
+-54 -718.0 Td
+/F1 10.5 Tf 54 700.0 Td (Open a second PowerShell window:) Tj
+-54 -700.0 Td
+/F1 10.5 Tf 54 684.0 Td (  .\\.venv\\Scripts\\Activate.ps1) Tj
+-54 -684.0 Td
+/F1 10.5 Tf 54 668.0 Td (  python app.py) Tj
+-54 -668.0 Td
+/F1 10.5 Tf 54 650.0 Td (If using start.sh from Git Bash or another bash shell:) Tj
+-54 -650.0 Td
+/F1 10.5 Tf 54 634.0 Td (  bash start.sh) Tj
+-54 -634.0 Td
+/F2 14 Tf 54 611.0 Td (5. Required Environment) Tj
+-54 -611.0 Td
+/F1 10.5 Tf 54 593.0 Td (Minimum required values in .env:) Tj
+-54 -593.0 Td
+/F1 10.5 Tf 54 577.0 Td (  SLACK_BOT_TOKEN=xoxb-...) Tj
+-54 -577.0 Td
+/F1 10.5 Tf 54 561.0 Td (  SLACK_APP_TOKEN=xapp-...) Tj
+-54 -561.0 Td
+/F1 10.5 Tf 54 545.0 Td (  CONTINUITY_ADMINS=U123...) Tj
+-54 -545.0 Td
+/F1 10.5 Tf 54 527.0 Td (Recommended production values:) Tj
+-54 -527.0 Td
+/F1 10.5 Tf 54 511.0 Td (  CONTINUITY_APPROVAL_CHANNEL_ID=C...) Tj
+-54 -511.0 Td
+/F1 10.5 Tf 54 495.0 Td (  ESCALATION_CHANNEL_ID=C...) Tj
+-54 -495.0 Td
+/F1 10.5 Tf 54 479.0 Td (  DIGEST_CHANNEL_ID=C...) Tj
+-54 -479.0 Td
+/F1 10.5 Tf 54 463.0 Td (  CONTINUITY_USE_HOSTED_NLP=1) Tj
+-54 -463.0 Td
+/F1 10.5 Tf 54 447.0 Td (  LLM_BASE_URL=https://your-llm-space.hf.space) Tj
+-54 -447.0 Td
+/F1 10.5 Tf 54 431.0 Td (  RISK_MAIN_URL=https://your-risk-main-space.hf.space) Tj
+-54 -431.0 Td
+/F1 10.5 Tf 54 415.0 Td (  RISK_TYPE_URL=https://your-risk-type-space.hf.space) Tj
+-54 -415.0 Td
+/F1 10.5 Tf 54 399.0 Td (  NER_URL=https://your-ner-space.hf.space) Tj
+-54 -399.0 Td
+/F1 10.5 Tf 54 381.0 Td (Demo fallback is controlled by CONTINUITY_ENABLE_DEMO_FALLBACK. Use 0 for production-) Tj
+-54 -381.0 Td
+/F1 10.5 Tf 54 366.0 Td (style testing.) Tj
+-54 -366.0 Td
+/F2 14 Tf 54 343.0 Td (6. First-Time Setup In Slack) Tj
+-54 -343.0 Td
+/F1 10.5 Tf 54 325.0 Td (Run /continuity setup.) Tj
+-54 -325.0 Td
+/F1 10.5 Tf 54 307.0 Td (Set the organization name. This should be the coordinating humanitarian group or) Tj
+-54 -307.0 Td
+/F1 10.5 Tf 54 292.0 Td (service coordination workspace name.) Tj
+-54 -292.0 Td
+/F1 10.5 Tf 54 274.0 Td (Select monitored channels. These are the channels where field teams, providers, and) Tj
+-54 -274.0 Td
+/F1 10.5 Tf 54 259.0 Td (coordinators discuss real service operations.) Tj
+-54 -259.0 Td
+/F1 10.5 Tf 54 241.0 Td (Set approval, escalation, and digest channels.) Tj
+-54 -241.0 Td
+/F1 10.5 Tf 54 223.0 Td (Add roles for admins, coordinators, approvers, and partners as needed.) Tj
+-54 -223.0 Td
+/F1 10.5 Tf 54 205.0 Td (Run /continuity health to confirm tokens, database, routes, model settings, and Slack) Tj
+-54 -205.0 Td
+/F1 10.5 Tf 54 190.0 Td (access.) Tj
+-54 -190.0 Td
+/F2 14 Tf 54 167.0 Td (7. Main Workflow) Tj
+-54 -167.0 Td
+/F1 10.5 Tf 54 149.0 Td (Step 1: A field message appears in a monitored channel.) Tj
+-54 -149.0 Td
+/F1 10.5 Tf 54 131.0 Td (Example: School feeding in Koramangala may stop by Friday because stock is almost) Tj
+-54 -131.0 Td
+/F1 10.5 Tf 54 116.0 Td (finished and the current provider cannot continue next week.) Tj
+-54 -116.0 Td
+/F1 10.5 Tf 54 98.0 Td (Step 2: The NLP pipeline checks whether this is a continuity risk.) Tj
+-54 -98.0 Td
+/F1 10.5 Tf 54 80.0 Td (Step 3: If it is a risk, Continuity stores the signal, deduplicates repeated alerts,) Tj
+-54 -80.0 Td
+/F1 8 Tf 54 28 Td (Continuity How-To-Use Guide) Tj
+488 0 Td (Page 2 of 5) Tj
+ET
+endstream
+endobj
+9 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 10 0 R >>
+endobj
+10 0 obj
+<< /Length 3807 >>
+stream
+BT
+/F1 10.5 Tf 54 734.0 Td (and posts a concise risk card to the approval/risk channel.) Tj
+-54 -734.0 Td
+/F1 10.5 Tf 54 716.0 Td (Step 4: A coordinator clicks Investigate, Find Cover, Generate Handoff, or Escalate.) Tj
+-54 -716.0 Td
+/F1 10.5 Tf 54 698.0 Td (Step 5: An approver approves the handoff before the provider is contacted.) Tj
+-54 -698.0 Td
+/F1 10.5 Tf 54 680.0 Td (Step 6: The provider receives a Slack route notification and can Accept, Need More) Tj
+-54 -680.0 Td
+/F1 10.5 Tf 54 665.0 Td (Info, or Decline.) Tj
+-54 -665.0 Td
+/F1 10.5 Tf 54 647.0 Td (Step 7: Once the service resumes, the coordinator confirms coverage and the case moves) Tj
+-54 -647.0 Td
+/F1 10.5 Tf 54 632.0 Td (toward closed/covered status.) Tj
+-54 -632.0 Td
+/F2 14 Tf 54 609.0 Td (8. Three-Layer Detection) Tj
+-54 -609.0 Td
+/F1 10.5 Tf 54 591.0 Td (Main detector: decides whether a message is a continuity risk and whether it should be) Tj
+-54 -591.0 Td
+/F1 10.5 Tf 54 576.0 Td (considered for autopilot.) Tj
+-54 -576.0 Td
+/F1 10.5 Tf 54 558.0 Td (Risk-type classifier: classifies the likely cause, such as STOCKOUT, FUNDING, ACCESS,) Tj
+-54 -558.0 Td
+/F1 10.5 Tf 54 543.0 Td (STAFFING, LOGISTICS, PARTNER_GAP, SECURITY, PROGRAM_SHUTDOWN, or UNKNOWN.) Tj
+-54 -543.0 Td
+/F1 10.5 Tf 54 525.0 Td (NER model: extracts entities such as locations and organizations when available.) Tj
+-54 -525.0 Td
+/F1 10.5 Tf 54 507.0 Td (Rule-based fallback: improves resilience when a hosted model is slow, unavailable, or) Tj
+-54 -507.0 Td
+/F1 10.5 Tf 54 492.0 Td (uncertain.) Tj
+-54 -492.0 Td
+/F1 10.5 Tf 54 474.0 Td (Remote summarizer: optional hosted AI used for short risk summaries, handoff briefs,) Tj
+-54 -474.0 Td
+/F1 10.5 Tf 54 459.0 Td (and guides. The workflow still falls back if it fails.) Tj
+-54 -459.0 Td
+/F2 14 Tf 54 436.0 Td (9. Provider Directory) Tj
+-54 -436.0 Td
+/F1 10.5 Tf 54 418.0 Td (Providers are stored in SQLite, not just a JSON file.) Tj
+-54 -418.0 Td
+/F1 10.5 Tf 54 400.0 Td (A provider should have a name, services, locations, capacity, approval status, and a) Tj
+-54 -400.0 Td
+/F1 10.5 Tf 54 385.0 Td (route.) Tj
+-54 -385.0 Td
+/F1 10.5 Tf 54 367.0 Td (A route can be a Slack channel or a Slack user. At least one route is required before) Tj
+-54 -367.0 Td
+/F1 10.5 Tf 54 352.0 Td (live approval.) Tj
+-54 -352.0 Td
+/F1 10.5 Tf 54 334.0 Td (Useful commands:) Tj
+-54 -334.0 Td
+/F1 10.5 Tf 54 318.0 Td (  /continuity partner-register) Tj
+-54 -318.0 Td
+/F1 10.5 Tf 54 302.0 Td (  /continuity partners) Tj
+-54 -302.0 Td
+/F1 10.5 Tf 54 286.0 Td (  /continuity partner-review) Tj
+-54 -286.0 Td
+/F1 10.5 Tf 54 270.0 Td (  /continuity approve-partner ProviderName) Tj
+-54 -270.0 Td
+/F1 10.5 Tf 54 254.0 Td (  /continuity partner-route-set ProviderName @user) Tj
+-54 -254.0 Td
+/F1 10.5 Tf 54 238.0 Td (  /continuity partner-channel-set ProviderName #channel) Tj
+-54 -238.0 Td
+/F1 10.5 Tf 54 222.0 Td (  /continuity deactivate-partner ProviderName) Tj
+-54 -222.0 Td
+/F2 14 Tf 54 199.0 Td (10. Provider Candidate Detection) Tj
+-54 -199.0 Td
+/F1 10.5 Tf 54 181.0 Td (Continuity can detect possible provider names mentioned in Slack messages.) Tj
+-54 -181.0 Td
+/F1 10.5 Tf 54 163.0 Td (A candidate is not treated as an approved provider automatically.) Tj
+-54 -163.0 Td
+/F1 10.5 Tf 54 145.0 Td (Humans review candidate cards, check the triggering evidence, add coverage details,) Tj
+-54 -145.0 Td
+/F1 10.5 Tf 54 130.0 Td (set a route, and approve only if it is real.) Tj
+-54 -130.0 Td
+/F1 10.5 Tf 54 112.0 Td (This lets the app discover useful backup organizations without pretending every) Tj
+-54 -112.0 Td
+/F1 10.5 Tf 54 97.0 Td (detected name is already verified.) Tj
+-54 -97.0 Td
+/F2 14 Tf 54 74.0 Td (11. Real-Time Evidence) Tj
+-54 -74.0 Td
+/F1 8 Tf 54 28 Td (Continuity How-To-Use Guide) Tj
+488 0 Td (Page 3 of 5) Tj
+ET
+endstream
+endobj
+11 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 12 0 R >>
+endobj
+12 0 obj
+<< /Length 3734 >>
+stream
+BT
+/F1 10.5 Tf 54 734.0 Td (Risk cards should include source evidence from Slack: channel name, message text,) Tj
+-54 -734.0 Td
+/F1 10.5 Tf 54 719.0 Td (timestamp or permalink when available.) Tj
+-54 -719.0 Td
+/F1 10.5 Tf 54 701.0 Td (The bot must be in the channel and have the required Slack scopes to read history and) Tj
+-54 -701.0 Td
+/F1 10.5 Tf 54 686.0 Td (resolve channel names.) Tj
+-54 -686.0 Td
+/F1 10.5 Tf 54 668.0 Td (If a channel ID appears instead of a name, check channel permissions and whether the) Tj
+-54 -668.0 Td
+/F1 10.5 Tf 54 653.0 Td (bot has channels:read or groups:read.) Tj
+-54 -653.0 Td
+/F2 14 Tf 54 630.0 Td (12. App Home And Assistant) Tj
+-54 -630.0 Td
+/F1 10.5 Tf 54 612.0 Td (App Home gives a role-aware inbox: coordinator work, approver work, partner) Tj
+-54 -612.0 Td
+/F1 10.5 Tf 54 597.0 Td (assignments, monitored channels, impact, and setup status.) Tj
+-54 -597.0 Td
+/F1 10.5 Tf 54 579.0 Td (The Assistant panel supports prompts such as Show Open Cases, Investigate Risk, Find) Tj
+-54 -579.0 Td
+/F1 10.5 Tf 54 564.0 Td (Replacement Partner, Summarize Channel Risks, thread summary, and meeting recap from) Tj
+-54 -564.0 Td
+/F1 10.5 Tf 54 549.0 Td (pasted notes.) Tj
+-54 -549.0 Td
+/F1 10.5 Tf 54 531.0 Td (Use App Home when you want the current operational picture. Use Assistant when you) Tj
+-54 -531.0 Td
+/F1 10.5 Tf 54 516.0 Td (want a focused answer or summary.) Tj
+-54 -516.0 Td
+/F2 14 Tf 54 493.0 Td (13. External Watch) Tj
+-54 -493.0 Td
+/F1 10.5 Tf 54 475.0 Td (External watch is optional. It lets the team track service areas for nearby public) Tj
+-54 -475.0 Td
+/F1 10.5 Tf 54 460.0 Td (alerts or risk signals.) Tj
+-54 -460.0 Td
+/F1 10.5 Tf 54 442.0 Td (Use it only if configured clearly for the demo.) Tj
+-54 -442.0 Td
+/F1 10.5 Tf 54 424.0 Td (Typical flow:) Tj
+-54 -424.0 Td
+/F1 10.5 Tf 54 408.0 Td (  /continuity external-watch) Tj
+-54 -408.0 Td
+/F1 10.5 Tf 54 392.0 Td (  add a place from the picker/search) Tj
+-54 -392.0 Td
+/F1 10.5 Tf 54 376.0 Td (  /continuity config set external-watch on) Tj
+-54 -376.0 Td
+/F1 10.5 Tf 54 360.0 Td (  check digest or dashboard for watch status) Tj
+-54 -360.0 Td
+/F2 14 Tf 54 337.0 Td (14. Useful Commands) Tj
+-54 -337.0 Td
+/F1 10.5 Tf 54 319.0 Td (/continuity help - clean command overview.) Tj
+-54 -319.0 Td
+/F1 10.5 Tf 54 301.0 Td (/continuity setup - first-time configuration.) Tj
+-54 -301.0 Td
+/F1 10.5 Tf 54 283.0 Td (/continuity dashboard - operational dashboard.) Tj
+-54 -283.0 Td
+/F1 10.5 Tf 54 265.0 Td (/continuity health - system health and configuration checks.) Tj
+-54 -265.0 Td
+/F1 10.5 Tf 54 247.0 Td (/continuity impact - saved services and people protected.) Tj
+-54 -247.0 Td
+/F1 10.5 Tf 54 229.0 Td (/continuity search query - search local cases, signals, providers, approvals, and) Tj
+-54 -229.0 Td
+/F1 10.5 Tf 54 214.0 Td (events.) Tj
+-54 -214.0 Td
+/F1 10.5 Tf 54 196.0 Td (/continuity reset - clear app data when starting a clean demo. Use carefully.) Tj
+-54 -196.0 Td
+/F1 10.5 Tf 54 178.0 Td (/continuity clear-cases - clear cases without removing provider setup if available in) Tj
+-54 -178.0 Td
+/F1 10.5 Tf 54 163.0 Td (the current build.) Tj
+-54 -163.0 Td
+/F2 14 Tf 54 140.0 Td (15. Clean Demo Script) Tj
+-54 -140.0 Td
+/F1 10.5 Tf 54 122.0 Td (Start with a clean workspace and production mode. Keep demo data intentional.) Tj
+-54 -122.0 Td
+/F1 10.5 Tf 54 104.0 Td (1. Run setup and show monitored channel, approval channel, escalation channel, digest) Tj
+-54 -104.0 Td
+/F1 10.5 Tf 54 89.0 Td (channel.) Tj
+-54 -89.0 Td
+/F1 10.5 Tf 54 71.0 Td (2. Register CareBridge as a provider for School Feeding Programme in Koramangala with) Tj
+-54 -71.0 Td
+/F1 8 Tf 54 28 Td (Continuity How-To-Use Guide) Tj
+488 0 Td (Page 4 of 5) Tj
+ET
+endstream
+endobj
+13 0 obj
+<< /Type /Page /Parent 2 0 R /MediaBox [0 0 612 792] /Resources << /Font << /F1 3 0 R /F2 4 0 R >> >> /Contents 14 0 R >>
+endobj
+14 0 obj
+<< /Length 3050 >>
+stream
+BT
+/F1 10.5 Tf 54 734.0 Td (a valid Slack user or channel route.) Tj
+-54 -734.0 Td
+/F1 10.5 Tf 54 716.0 Td (3. Approve the provider and show it in /continuity partners.) Tj
+-54 -716.0 Td
+/F1 10.5 Tf 54 698.0 Td (4. Post a real risk message in #ops-koramangala.) Tj
+-54 -698.0 Td
+/F1 10.5 Tf 54 680.0 Td (5. Show autopilot risk card in #continuity-approvals.) Tj
+-54 -680.0 Td
+/F1 10.5 Tf 54 662.0 Td (6. Click Investigate, Find Cover, Generate Handoff, Request Approval, Approve Handoff.) Tj
+-54 -662.0 Td
+/F1 10.5 Tf 54 644.0 Td (7. Show partner notification and partner response.) Tj
+-54 -644.0 Td
+/F1 10.5 Tf 54 626.0 Td (8. Confirm service resumed and show App Home / impact update.) Tj
+-54 -626.0 Td
+/F1 10.5 Tf 54 608.0 Td (9. Show provider candidate detection with a separate message mentioning a possible) Tj
+-54 -608.0 Td
+/F1 10.5 Tf 54 593.0 Td (backup provider, then review or reject it.) Tj
+-54 -593.0 Td
+/F1 10.5 Tf 54 575.0 Td (10. Show /continuity search Koramangala and Assistant Show Open Cases.) Tj
+-54 -575.0 Td
+/F2 14 Tf 54 552.0 Td (16. Troubleshooting) Tj
+-54 -552.0 Td
+/F1 10.5 Tf 54 534.0 Td (not_in_channel: invite the bot to the channel or use a channel where the bot is) Tj
+-54 -534.0 Td
+/F1 10.5 Tf 54 519.0 Td (present.) Tj
+-54 -519.0 Td
+/F1 10.5 Tf 54 501.0 Td (cant_update_message: Slack could not update an old/intermediate card. Retry the latest) Tj
+-54 -501.0 Td
+/F1 10.5 Tf 54 486.0 Td (card action.) Tj
+-54 -486.0 Td
+/F1 10.5 Tf 54 468.0 Td (No DM to partner: add im:write scope, reinstall the Slack app, and make sure the) Tj
+-54 -468.0 Td
+/F1 10.5 Tf 54 453.0 Td (partner route is a real Slack user ID or mention.) Tj
+-54 -453.0 Td
+/F1 10.5 Tf 54 435.0 Td (Channel ID shown instead of name: add channels:read/groups:read, reinstall, and) Tj
+-54 -435.0 Td
+/F1 10.5 Tf 54 420.0 Td (confirm the bot can access the channel.) Tj
+-54 -420.0 Td
+/F1 10.5 Tf 54 402.0 Td (Hosted NLP slow: warm up the Hugging Face Spaces, use shorter prompts, and keep) Tj
+-54 -402.0 Td
+/F1 10.5 Tf 54 387.0 Td (fallbacks enabled.) Tj
+-54 -387.0 Td
+/F1 10.5 Tf 54 369.0 Td (Unexpected old data: run reset or clear cases, then restart the app and check App Home) Tj
+-54 -369.0 Td
+/F1 10.5 Tf 54 354.0 Td (again.) Tj
+-54 -354.0 Td
+/F2 14 Tf 54 331.0 Td (17. Privacy And Safety) Tj
+-54 -331.0 Td
+/F1 10.5 Tf 54 313.0 Td (Do not put personal beneficiary data in Slack.) Tj
+-54 -313.0 Td
+/F1 10.5 Tf 54 295.0 Td (Use role approvals before contacting providers.) Tj
+-54 -295.0 Td
+/F1 10.5 Tf 54 277.0 Td (Keep detected provider candidates separate from approved providers.) Tj
+-54 -277.0 Td
+/F1 10.5 Tf 54 259.0 Td (Treat AI summaries as support text, not final truth. Source evidence and human) Tj
+-54 -259.0 Td
+/F1 10.5 Tf 54 244.0 Td (approval matter most.) Tj
+-54 -244.0 Td
+/F1 10.5 Tf 54 226.0 Td (For judging, use clean fictional demo data unless you have permission to show real) Tj
+-54 -226.0 Td
+/F1 10.5 Tf 54 211.0 Td (operational data.) Tj
+-54 -211.0 Td
+/F1 8 Tf 54 28 Td (Continuity How-To-Use Guide) Tj
+488 0 Td (Page 5 of 5) Tj
+ET
+endstream
+endobj
+xref
+0 15
+0000000000 65535 f 
+0000000015 00000 n 
+0000000064 00000 n 
+0000000149 00000 n 
+0000000219 00000 n 
+0000000294 00000 n 
+0000000430 00000 n 
+0000004440 00000 n 
+0000004576 00000 n 
+0000008072 00000 n 
+0000008209 00000 n 
+0000012069 00000 n 
+0000012207 00000 n 
+0000015994 00000 n 
+0000016132 00000 n 
+trailer
+<< /Size 15 /Root 1 0 R >>
+startxref
+19235
+%%EOF

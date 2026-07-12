@@ -1,4 +1,4 @@
-﻿import json
+import json
 import os
 import re
 import time
@@ -83,6 +83,8 @@ RISK_SERVICE_CATEGORY = RISK_DATA["service_category"]
 ACTIVE_CASE_LOCATION = None
 CASES = {}
 DIGEST_SCHEDULER = None
+HOSTED_AI_WARMUP_SCHEDULER = None
+HOSTED_AI_WARMUP_LOCK = threading.Lock()
 
 
 def build_loading_blocks(title: str, body: str) -> list[dict]:
@@ -3939,13 +3941,60 @@ def warm_up_hosted_ai_if_configured() -> None:
         return
 
     def _run_warmup() -> None:
+        if not HOSTED_AI_WARMUP_LOCK.acquire(blocking=False):
+            print("Hosted AI warm-up skipped: another warm-up is still running.")
+            return
         try:
             remote_ai.warm_up_hosted_services()
         except Exception as error:
             print(f"Hosted AI warm-up skipped: {error}")
+        finally:
+            HOSTED_AI_WARMUP_LOCK.release()
 
     print("Hosted AI warm-up queued")
     threading.Thread(target=_run_warmup, name="continuity-hosted-ai-warmup", daemon=True).start()
+
+
+def configure_hosted_ai_warmup_scheduler() -> None:
+    global HOSTED_AI_WARMUP_SCHEDULER
+
+    enabled = str(os.getenv("CONTINUITY_ENABLE_HOSTED_AI_WARMUP", "1")).strip().lower() in {"1", "true", "yes", "on"}
+    if not enabled:
+        print("Hosted AI warm-up scheduler disabled.")
+        return
+
+    if not remote_ai.is_remote_ai_configured():
+        print("Hosted AI warm-up scheduler not configured (no hosted AI endpoints).")
+        return
+
+    if BackgroundScheduler is None:
+        print("Hosted AI warm-up scheduler not configured (apscheduler missing).")
+        return
+
+    try:
+        interval_hours = max(float(os.getenv("CONTINUITY_AI_WARMUP_INTERVAL_HOURS", "12") or "12"), 1.0)
+    except (TypeError, ValueError):
+        interval_hours = 12.0
+
+    if HOSTED_AI_WARMUP_SCHEDULER:
+        try:
+            HOSTED_AI_WARMUP_SCHEDULER.shutdown(wait=False)
+        except Exception:
+            pass
+
+    scheduler = BackgroundScheduler()
+    scheduler.add_job(
+        warm_up_hosted_ai_if_configured,
+        "interval",
+        hours=interval_hours,
+        id="continuity_hosted_ai_warmup",
+        replace_existing=True,
+        max_instances=1,
+        coalesce=True,
+    )
+    scheduler.start()
+    HOSTED_AI_WARMUP_SCHEDULER = scheduler
+    print(f"Hosted AI warm-up scheduled every {interval_hours:g} hour(s).")
 
 
 def build_app() -> App:
@@ -3954,6 +4003,7 @@ def build_app() -> App:
     bootstrap_admin_roles()
     print_ai_startup_configuration()
     warm_up_hosted_ai_if_configured()
+    configure_hosted_ai_warmup_scheduler()
     if hasattr(database, "normalize_existing_case_statuses"):
         try:
             normalized_count = database.normalize_existing_case_statuses()
