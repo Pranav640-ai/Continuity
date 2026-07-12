@@ -10,11 +10,6 @@ from hashlib import md5
 from pathlib import Path
 from typing import Any
 
-import torch
-import torch.nn as nn
-from safetensors.torch import load_file
-from transformers import AutoConfig, AutoModel, AutoModelForSequenceClassification, AutoTokenizer
-
 from core import crisis_context
 from core.risk_extractor import extract_case_entities, get_known_locations, get_known_services
 from modules import remote_ai
@@ -72,7 +67,7 @@ _NER_ID_TO_LABEL: dict[int, str] = {}
 _MAX_LEN = 160
 _RISK_TYPE_MAX_LEN = 160
 _NER_MAX_LEN = 160
-_DEVICE = torch.device("cpu")
+_DEVICE = "hosted_hf"
 
 
 @dataclass
@@ -98,101 +93,9 @@ def _cached_known_services() -> tuple[str, ...]:
     return tuple(get_known_services())
 
 
-class ContinuityBridgeModel(nn.Module):
-    def __init__(self, model_dir: Path, num_binary: int, num_urgency: int, num_risk_types: int, dropout: float):
-        super().__init__()
-        config = AutoConfig.from_pretrained(model_dir, local_files_only=True)
-        self.encoder = AutoModel.from_config(config)
-        hidden_size = int(config.hidden_size)
-        self.dropout = nn.Dropout(float(dropout))
-        self.binary_head = nn.Linear(hidden_size, num_binary)
-        self.urgency_head = nn.Linear(hidden_size, num_urgency)
-        self.risk_type_head = nn.Linear(hidden_size, num_risk_types)
-
-    def forward(self, input_ids, attention_mask, token_type_ids=None):
-        kwargs = {
-            "input_ids": input_ids,
-            "attention_mask": attention_mask,
-        }
-        if token_type_ids is not None:
-            kwargs["token_type_ids"] = token_type_ids
-
-        outputs = self.encoder(**kwargs)
-        pooled = outputs.last_hidden_state[:, 0]
-        pooled = self.dropout(pooled)
-        return {
-            "binary_logits": self.binary_head(pooled),
-            "urgency_logits": self.urgency_head(pooled),
-            "risk_type_logits": self.risk_type_head(pooled),
-        }
-
-
-class BinaryRiskModel(nn.Module):
-    def __init__(self, model_dir: Path, num_labels: int, dropout: float):
-        super().__init__()
-        config = AutoConfig.from_pretrained(model_dir, local_files_only=True)
-        self.encoder = AutoModel.from_config(config)
-        hidden_size = int(config.hidden_size)
-        self.dropout = nn.Dropout(float(dropout))
-        self.classifier = nn.Linear(hidden_size, num_labels)
-
-    def forward(self, input_ids, attention_mask, token_type_ids=None):
-        kwargs = {
-            "input_ids": input_ids,
-            "attention_mask": attention_mask,
-        }
-        if token_type_ids is not None:
-            kwargs["token_type_ids"] = token_type_ids
-
-        outputs = self.encoder(**kwargs)
-        pooled = outputs.last_hidden_state[:, 0]
-        pooled = self.dropout(pooled)
-        return self.classifier(pooled)
-
-
-class RiskTypeClassifier(nn.Module):
-    def __init__(self, model_dir: Path, num_classes: int, dropout: float):
-        super().__init__()
-        config = AutoConfig.from_pretrained(model_dir, local_files_only=True)
-        self.encoder = AutoModel.from_config(config)
-        hidden_size = int(config.hidden_size)
-        self.dropout = nn.Dropout(float(dropout))
-        self.classifier = nn.Linear(hidden_size, num_classes)
-
-    def forward(self, input_ids, attention_mask, token_type_ids=None):
-        kwargs = {
-            "input_ids": input_ids,
-            "attention_mask": attention_mask,
-        }
-        if token_type_ids is not None:
-            kwargs["token_type_ids"] = token_type_ids
-
-        outputs = self.encoder(**kwargs)
-        pooled = outputs.last_hidden_state[:, 0]
-        pooled = self.dropout(pooled)
-        return self.classifier(pooled)
-
-
-class NERModel(nn.Module):
-    def __init__(self, model_dir: Path, num_labels: int, dropout: float):
-        super().__init__()
-        config = AutoConfig.from_pretrained(model_dir, local_files_only=True)
-        self.encoder = AutoModel.from_config(config)
-        hidden_size = int(config.hidden_size)
-        self.dropout = nn.Dropout(float(dropout))
-        self.classifier = nn.Linear(hidden_size, num_labels)
-
-    def forward(self, input_ids, attention_mask, token_type_ids=None):
-        kwargs = {
-            "input_ids": input_ids,
-            "attention_mask": attention_mask,
-        }
-        if token_type_ids is not None:
-            kwargs["token_type_ids"] = token_type_ids
-
-        outputs = self.encoder(**kwargs)
-        sequence_output = self.dropout(outputs.last_hidden_state)
-        return self.classifier(sequence_output)
+# Local Torch/Transformers model classes were removed from the Railway runtime.
+# Hosted Hugging Face Spaces provide model 1, model 2, model 3, and the LLM.
+# The local rule-based classifier below remains as a lightweight fallback only.
 
 
 def _resolve_single_model_dir() -> Path:
@@ -484,48 +387,7 @@ def _load_three_model_metadata(main_dir: Path, risk_type_dir: Path | None, ner_d
         _NER_MAX_LEN = _MAX_LEN
 
 
-def _load_main_binary_detector(source_dir: Path, detector_name: str) -> MainBinaryDetectorRuntime | None:
-    bundle_dir = _prepare_runtime_bundle(source_dir)
-    if bundle_dir is None:
-        return None
-
-    binary_cols = _load_binary_cols_for_model(bundle_dir)
-    thresholds = _load_thresholds(bundle_dir)
-    max_len = _load_max_len(bundle_dir, 160)
-    model_kind = _detect_model_kind(bundle_dir)
-    model_meta = _read_json_file(bundle_dir / "model_meta.json")
-    dropout = float(model_meta.get("dropout", 0.10) or 0.10)
-
-    try:
-        tokenizer = AutoTokenizer.from_pretrained(bundle_dir, local_files_only=True)
-        if model_kind == "sequence_classification":
-            model = AutoModelForSequenceClassification.from_pretrained(bundle_dir, local_files_only=True)
-        else:
-            model = BinaryRiskModel(
-                model_dir=bundle_dir,
-                num_labels=len(binary_cols),
-                dropout=dropout,
-            )
-            state_dict = load_file(str(bundle_dir / "model.safetensors"))
-            model.load_state_dict(state_dict, strict=True)
-        model.to(_DEVICE)
-        if _DEVICE.type == "cpu":
-            model.float()
-        model.eval()
-        return MainBinaryDetectorRuntime(
-            name=detector_name,
-            source_dir=source_dir,
-            bundle_dir=bundle_dir,
-            tokenizer=tokenizer,
-            model=model,
-            model_kind=model_kind,
-            binary_cols=binary_cols,
-            thresholds=thresholds,
-            max_len=max_len,
-        )
-    except Exception:
-        return None
-
+# Local model loader functions removed for hosted-only Railway runtime.
 
 def _detect_model_kind(model_dir: Path) -> str:
     config = _read_json_file(model_dir / "config.json")
@@ -1007,166 +869,24 @@ def _reset_runtime_state() -> None:
 
 
 def _load_three_model_pipeline() -> bool:
-    global _MODEL_DIR, _MODEL_BUNDLE_DIR, _RISK_TYPE_BUNDLE_DIR, _NER_BUNDLE_DIR
-    global _MAIN_BINARY_DETECTORS
-    global _TOKENIZER, _MODEL, _MODEL_LOADED, _MODEL_KIND, _THRESHOLDS, _BINARY_COLS, _MAX_LEN
-
-    detector_candidates: list[tuple[str, Path]] = []
-    if _MAIN_MODEL_SOURCE_DIR.exists():
-        detector_candidates.append(("models2", _MAIN_MODEL_SOURCE_DIR))
-    if _MAIN_MODEL_FALLBACK_SOURCE_DIR.exists():
-        detector_candidates.append(("model1", _MAIN_MODEL_FALLBACK_SOURCE_DIR))
-
-    if not detector_candidates:
-        return False
-
-    loaded_detectors: list[MainBinaryDetectorRuntime] = []
-    for detector_name, detector_dir in detector_candidates:
-        loaded_detector = _load_main_binary_detector(detector_dir, detector_name)
-        if loaded_detector is not None:
-            loaded_detectors.append(loaded_detector)
-
-    if not loaded_detectors:
-        return False
-
-    primary_detector = loaded_detectors[0]
-    risk_type_bundle_dir = _prepare_runtime_bundle(_RISK_TYPE_MODEL_SOURCE_DIR)
-    ner_bundle_dir = _prepare_runtime_bundle(_NER_MODEL_SOURCE_DIR)
-
-    _load_three_model_metadata(primary_detector.bundle_dir, risk_type_bundle_dir, ner_bundle_dir)
-    _MAIN_BINARY_DETECTORS = loaded_detectors
-    _BINARY_COLS = _merge_binary_columns(loaded_detectors)
-    _MAX_LEN = max(detector.max_len for detector in loaded_detectors)
-    _THRESHOLDS = dict(primary_detector.thresholds)
-
-    _MODEL_DIR = primary_detector.source_dir
-    _MODEL_BUNDLE_DIR = primary_detector.bundle_dir
-    _RISK_TYPE_BUNDLE_DIR = risk_type_bundle_dir
-    _NER_BUNDLE_DIR = ner_bundle_dir
-    _TOKENIZER = primary_detector.tokenizer
-    _MODEL = primary_detector.model
-    _MODEL_KIND = "hybrid_ensemble_enrichment"
-    _MODEL_LOADED = True
-    return True
-
+    return False
 
 def _load_single_model_pipeline() -> bool:
-    global _MODEL_DIR, _MODEL_BUNDLE_DIR, _TOKENIZER, _MODEL, _MODEL_LOADED, _MODEL_KIND, _THRESHOLDS
-
-    model_dir = _resolve_single_model_dir()
-    bundle_dir = _prepare_runtime_bundle(model_dir)
-    if bundle_dir is None:
-        return False
-
-    _MODEL_DIR = model_dir
-    _MODEL_BUNDLE_DIR = bundle_dir
-    _load_label_metadata(bundle_dir)
-    _THRESHOLDS = _load_thresholds(bundle_dir)
-    _MODEL_KIND = _detect_model_kind(bundle_dir)
-
-    try:
-        _TOKENIZER = AutoTokenizer.from_pretrained(bundle_dir, local_files_only=True)
-        if _MODEL_KIND == "sequence_classification":
-            _MODEL = AutoModelForSequenceClassification.from_pretrained(bundle_dir, local_files_only=True)
-        else:
-            _MODEL = ContinuityBridgeModel(
-                model_dir=bundle_dir,
-                num_binary=len(_BINARY_COLS),
-                num_urgency=4,
-                num_risk_types=len(_RISK_TYPES),
-                dropout=float(_read_json_file(bundle_dir / "model_meta.json").get("dropout", 0.20) or 0.20),
-            )
-            state_dict = load_file(str(bundle_dir / "model.safetensors"))
-            _MODEL.load_state_dict(state_dict, strict=True)
-        _MODEL.to(_DEVICE)
-        if _DEVICE.type == "cpu":
-            _MODEL.float()
-        _MODEL.eval()
-        _MODEL_LOADED = True
-        return True
-    except Exception:
-        _TOKENIZER = None
-        _MODEL = None
-        _MODEL_LOADED = False
-        return False
-
+    return False
 
 def _ensure_risk_type_model_loaded() -> bool:
-    global _RISK_TYPE_TOKENIZER, _RISK_TYPE_MODEL
-
-    if _RISK_TYPE_MODEL is not None and _RISK_TYPE_TOKENIZER is not None:
-        return True
-    if _RISK_TYPE_BUNDLE_DIR is None or not _RISK_TYPE_BUNDLE_DIR.exists():
-        return False
-
-    model_meta = _read_json_file(_RISK_TYPE_BUNDLE_DIR / "model_meta.json")
-    dropout = float(model_meta.get("dropout", 0.10) or 0.10)
-
-    try:
-        _RISK_TYPE_TOKENIZER = AutoTokenizer.from_pretrained(_RISK_TYPE_BUNDLE_DIR, local_files_only=True)
-        _RISK_TYPE_MODEL = RiskTypeClassifier(
-            model_dir=_RISK_TYPE_BUNDLE_DIR,
-            num_classes=len(_RISK_TYPES),
-            dropout=dropout,
-        )
-        state_dict = load_file(str(_RISK_TYPE_BUNDLE_DIR / "model.safetensors"))
-        _RISK_TYPE_MODEL.load_state_dict(state_dict, strict=True)
-        _RISK_TYPE_MODEL.to(_DEVICE)
-        if _DEVICE.type == "cpu":
-            _RISK_TYPE_MODEL.float()
-        _RISK_TYPE_MODEL.eval()
-        return True
-    except Exception:
-        _RISK_TYPE_TOKENIZER = None
-        _RISK_TYPE_MODEL = None
-        return False
-
+    return False
 
 def _ensure_ner_model_loaded() -> bool:
-    global _NER_TOKENIZER, _NER_MODEL
-
-    if _NER_MODEL is not None and _NER_TOKENIZER is not None:
-        return True
-    if _NER_BUNDLE_DIR is None or not _NER_BUNDLE_DIR.exists() or not _NER_ID_TO_LABEL:
-        return False
-
-    model_meta = _read_json_file(_NER_BUNDLE_DIR / "model_meta.json")
-    dropout = float(model_meta.get("dropout", 0.10) or 0.10)
-
-    try:
-        _NER_TOKENIZER = AutoTokenizer.from_pretrained(_NER_BUNDLE_DIR, local_files_only=True)
-        _NER_MODEL = NERModel(
-            model_dir=_NER_BUNDLE_DIR,
-            num_labels=len(_NER_ID_TO_LABEL),
-            dropout=dropout,
-        )
-        state_dict = load_file(str(_NER_BUNDLE_DIR / "model.safetensors"))
-        _NER_MODEL.load_state_dict(state_dict, strict=True)
-        _NER_MODEL.to(_DEVICE)
-        if _DEVICE.type == "cpu":
-            _NER_MODEL.float()
-        _NER_MODEL.eval()
-        return True
-    except Exception:
-        _NER_TOKENIZER = None
-        _NER_MODEL = None
-        return False
-
+    return False
 
 def load_model() -> bool:
-    if _MODEL_LOADED and _TOKENIZER is not None and _MODEL is not None:
-        return True
-
-    _reset_runtime_state()
-
-    if _resolve_enrichment_main_model_dir() is not None and _load_three_model_pipeline():
-        return True
-
-    _reset_runtime_state()
-    return _load_single_model_pipeline()
+    # Local model loading is intentionally disabled for production hosting.
+    # Hosted HF Spaces provide all NLP models.
+    return False
 
 
-def _apply_binary_predictions(result: dict[str, Any], binary_probs: torch.Tensor) -> None:
+def _apply_binary_predictions(result: dict[str, Any], binary_probs: Any) -> None:
     for i, column_name in enumerate(_BINARY_COLS):
         probability = float(binary_probs[i])
         threshold = float(_THRESHOLDS.get(column_name, DEFAULT_THRESHOLD))
@@ -1199,44 +919,6 @@ def _apply_binary_predictions(result: dict[str, Any], binary_probs: torch.Tensor
         result["risk_score"] >= 0.90
         or result["autopilot_single_trigger_score"] >= float(_THRESHOLDS.get("autopilot_single_message_trigger", DEFAULT_THRESHOLD))
     )
-
-
-def _predict_binary_probs_with_detector(detector: MainBinaryDetectorRuntime, text: str) -> dict[str, Any]:
-    encoded = detector.tokenizer(
-        text,
-        padding=True,
-        truncation=True,
-        max_length=detector.max_len,
-        return_tensors="pt",
-    )
-    encoded = {key: value.to(_DEVICE) for key, value in encoded.items()}
-
-    with torch.no_grad():
-        if detector.model_kind == "sequence_classification":
-            outputs = detector.model(
-                input_ids=encoded["input_ids"],
-                attention_mask=encoded["attention_mask"],
-                token_type_ids=encoded.get("token_type_ids"),
-            )
-            probabilities = torch.sigmoid(outputs.logits)[0].detach().cpu().tolist()
-        else:
-            logits = detector.model(
-                input_ids=encoded["input_ids"],
-                attention_mask=encoded["attention_mask"],
-                token_type_ids=encoded.get("token_type_ids"),
-            )
-            probabilities = torch.sigmoid(logits)[0].detach().cpu().tolist()
-
-    probs_by_label = {
-        label_name: float(probabilities[index])
-        for index, label_name in enumerate(detector.binary_cols)
-        if index < len(probabilities)
-    }
-    return {
-        "name": detector.name,
-        "probs_by_label": probs_by_label,
-        "thresholds": dict(detector.thresholds),
-    }
 
 
 def _apply_ensemble_binary_predictions(result: dict[str, Any], detector_outputs: list[dict[str, Any]]) -> None:
@@ -1377,91 +1059,38 @@ def _apply_case_entity_fallback(
     return fallback_used
 
 
-def _classify_with_three_model_pipeline(text: str) -> dict[str, Any]:
+def _classify_with_rule_based_pipeline(text: str, reason: str = "hosted_unavailable") -> dict[str, Any]:
     result = _safe_zero_output(text)
     hint_values = _extract_basic_hints(text)
     result["id"] = f"runtime_{md5(text.encode('utf-8')).hexdigest()[:12]}"
-    detector_outputs = [
-        _predict_binary_probs_with_detector(detector, text)
-        for detector in _MAIN_BINARY_DETECTORS
-    ]
-    _apply_ensemble_binary_predictions(result, detector_outputs)
+    result["text"] = text
+    result["detector_models"] = ["rule_based_fallback"]
+    result["fusion_strategy"] = reason
+
     promoted_risk_type = _promote_obvious_risk_from_text(result, text)
     rule_based_risk_type = _apply_rule_based_autopilot_and_crisis_backstop(result, text, hint_values)
-    promoted_risk_type = promoted_risk_type or rule_based_risk_type
-
+    inferred_risk_type = promoted_risk_type or rule_based_risk_type or _infer_risk_type_from_text(text)
+    result["risk_type_raw"] = inferred_risk_type
+    result["risk_type_confidence"] = 0.0
+    result["risk_type"] = inferred_risk_type if int(result.get("risk_label", 0) or 0) == 1 else "UNKNOWN"
     result["urgency_level"] = _infer_urgency_level(
         text,
         hint_values["deadline_hint"],
-        float(result["risk_score"]),
-        float(result["crisis_score"]),
+        float(result.get("risk_score", 0.0) or 0.0),
+        float(result.get("crisis_score", 0.0) or 0.0),
     )
     result["urgency_confidence"] = 0.0
 
-    if int(result["risk_label"]) == 1 and _ensure_risk_type_model_loaded():
-        risk_encoded = _RISK_TYPE_TOKENIZER(
-            text,
-            padding=True,
-            truncation=True,
-            max_length=_RISK_TYPE_MAX_LEN,
-            return_tensors="pt",
-        )
-        risk_encoded = {key: value.to(_DEVICE) for key, value in risk_encoded.items()}
-        with torch.no_grad():
-            risk_logits = _RISK_TYPE_MODEL(
-                input_ids=risk_encoded["input_ids"],
-                attention_mask=risk_encoded["attention_mask"],
-                token_type_ids=risk_encoded.get("token_type_ids"),
-            )
-            risk_type_probs = torch.softmax(risk_logits, dim=-1)[0].detach().cpu()
-
-        risk_type_id = int(torch.argmax(risk_type_probs).item())
-        risk_type_raw = _RISK_TYPES[risk_type_id] if 0 <= risk_type_id < len(_RISK_TYPES) else "UNKNOWN"
-        result["risk_type_raw"] = risk_type_raw
-        result["risk_type_confidence"] = float(torch.max(risk_type_probs).item())
-        result["risk_type"] = risk_type_raw
-    else:
-        inferred_risk_type = promoted_risk_type or _infer_risk_type_from_text(text)
-        result["risk_type_raw"] = inferred_risk_type
-        result["risk_type_confidence"] = 0.0
-        result["risk_type"] = inferred_risk_type if result["risk_label"] == 1 else "UNKNOWN"
-
     entities = _empty_entities()
-    if _should_run_ner(result) and _ensure_ner_model_loaded():
-        ner_encoded = _NER_TOKENIZER(
-            text,
-            padding=True,
-            truncation=True,
-            max_length=_NER_MAX_LEN,
-            return_offsets_mapping=True,
-            return_tensors="pt",
-        )
-        offsets = ner_encoded.pop("offset_mapping")[0].detach().cpu().tolist()
-        attention_mask = ner_encoded["attention_mask"][0].detach().cpu().tolist()
-        ner_inputs = {key: value.to(_DEVICE) for key, value in ner_encoded.items()}
-
-        with torch.no_grad():
-            ner_logits = _NER_MODEL(
-                input_ids=ner_inputs["input_ids"],
-                attention_mask=ner_inputs["attention_mask"],
-                token_type_ids=ner_inputs.get("token_type_ids"),
-            )
-            pred_ids = torch.argmax(ner_logits, dim=-1)[0].detach().cpu().tolist()
-        entities = _decode_ner_entities(text, offsets, pred_ids, attention_mask)
-
-    result["entity_fallback_used"] = _apply_case_entity_fallback(result, text, hint_values, entities)
+    try:
+        result["entity_fallback_used"] = _apply_case_entity_fallback(result, text, hint_values, entities)
+    except Exception as error:
+        print(f"Rule-based entity fallback skipped ({error}).")
+        result["entity_fallback_used"] = False
 
     for key, values in entities.items():
         result[key] = values
     result["named_entities"] = dict(entities)
-
-    recovered_location = _recover_location_from_text(text, entities.get("locations", []))
-    if recovered_location != "Not confirmed":
-        entities["locations"] = [recovered_location]
-        result["locations"] = [recovered_location]
-        result["named_entities"]["locations"] = [recovered_location]
-        if hint_values["location_hint"] == "Not confirmed":
-            hint_values["location_hint"] = recovered_location
 
     if hint_values["location_hint"] == "Not confirmed" and entities["locations"]:
         hint_values["location_hint"] = entities["locations"][0]
@@ -1471,83 +1100,6 @@ def _classify_with_three_model_pipeline(text: str) -> dict[str, Any]:
     if not result["quantities"]:
         result["quantities"] = _extract_quantity_hints(text)
         result["named_entities"]["quantities"] = list(result["quantities"])
-
-    result["category"] = _derive_category(
-        int(result["risk_label"]),
-        int(result["crisis_label"]),
-        bool(result["should_store"]),
-        bool(result["autopilot_single_message_trigger"]),
-    )
-    result["signal_type"] = _derive_signal_type(
-        str(result["risk_type"]),
-        int(result["crisis_label"]),
-        bool(result["should_store"]),
-    )
-    result["service_hint"] = hint_values["service_hint"]
-    result["location_hint"] = hint_values["location_hint"]
-    result["deadline_hint"] = hint_values["deadline_hint"]
-    return result
-
-
-def _classify_with_single_model_pipeline(text: str) -> dict[str, Any]:
-    encoded = _TOKENIZER(
-        text,
-        padding=True,
-        truncation=True,
-        max_length=_MAX_LEN,
-        return_tensors="pt",
-    )
-    encoded = {key: value.to(_DEVICE) for key, value in encoded.items()}
-
-    with torch.no_grad():
-        if _MODEL_KIND == "sequence_classification":
-            outputs = _MODEL(
-                input_ids=encoded["input_ids"],
-                attention_mask=encoded["attention_mask"],
-                token_type_ids=encoded.get("token_type_ids"),
-            )
-            binary_probs = torch.sigmoid(outputs.logits)[0].detach().cpu()
-            urgency_probs = None
-            risk_type_probs = None
-        else:
-            outputs = _MODEL(
-                input_ids=encoded["input_ids"],
-                attention_mask=encoded["attention_mask"],
-                token_type_ids=encoded.get("token_type_ids"),
-            )
-            binary_probs = torch.sigmoid(outputs["binary_logits"])[0].detach().cpu()
-            urgency_probs = torch.softmax(outputs["urgency_logits"], dim=-1)[0].detach().cpu()
-            risk_type_probs = torch.softmax(outputs["risk_type_logits"], dim=-1)[0].detach().cpu()
-
-    result = _safe_zero_output(text)
-    hint_values = _extract_basic_hints(text)
-    result["id"] = f"runtime_{md5(text.encode('utf-8')).hexdigest()[:12]}"
-    _apply_binary_predictions(result, binary_probs)
-    rule_based_risk_type = _apply_rule_based_autopilot_and_crisis_backstop(result, text, hint_values)
-
-    if urgency_probs is not None:
-        result["urgency_level"] = int(torch.argmax(urgency_probs).item())
-        result["urgency_confidence"] = float(torch.max(urgency_probs).item())
-    else:
-        result["urgency_level"] = _infer_urgency_level(
-            text,
-            hint_values["deadline_hint"],
-            float(result["risk_score"]),
-            float(result["crisis_score"]),
-        )
-        result["urgency_confidence"] = 0.0
-
-    if risk_type_probs is not None:
-        risk_type_id = int(torch.argmax(risk_type_probs).item())
-        risk_type_raw = _RISK_TYPES[risk_type_id] if 0 <= risk_type_id < len(_RISK_TYPES) else "UNKNOWN"
-        result["risk_type_raw"] = risk_type_raw
-        result["risk_type_confidence"] = float(torch.max(risk_type_probs).item())
-        result["risk_type"] = risk_type_raw if result["risk_label"] == 1 else "UNKNOWN"
-    else:
-        inferred_risk_type = rule_based_risk_type or _infer_risk_type_from_text(text)
-        result["risk_type_raw"] = inferred_risk_type
-        result["risk_type_confidence"] = 0.0
-        result["risk_type"] = inferred_risk_type if result["risk_label"] == 1 else "UNKNOWN"
 
     result["category"] = _derive_category(
         int(result["risk_label"]),
@@ -1673,17 +1225,10 @@ def _classify_message_cached(text: str) -> dict[str, Any]:
         try:
             return _classify_with_hosted_pipeline(text)
         except Exception as error:
-            print(f"Hosted NLP pipeline failed ({error}). Falling back to local pipeline.")
+            print(f"Hosted NLP pipeline failed ({error}). Using lightweight rule-based fallback.")
+            return _classify_with_rule_based_pipeline(text)
 
-    if not load_model():
-        return _safe_zero_output(text)
-
-    try:
-        if _MODEL_KIND == "hybrid_ensemble_enrichment":
-            return _classify_with_three_model_pipeline(text)
-        return _classify_with_single_model_pipeline(text)
-    except Exception:
-        return _safe_zero_output(text)
+    return _classify_with_rule_based_pipeline(text, reason="hosted_nlp_not_configured")
 
 
 def classify_message(text: str) -> dict[str, Any]:

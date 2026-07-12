@@ -2,7 +2,6 @@ import shutil
 from pathlib import Path
 
 import pytest
-from transformers import AutoTokenizer
 
 from modules import nlp_detector
 
@@ -48,6 +47,9 @@ def test_prepare_runtime_bundle_makes_suffixed_export_loadable(monkeypatch):
         assert (bundle_dir / "model.safetensors").exists()
         assert (bundle_dir / "tokenizer.json").exists()
         assert (bundle_dir / "tokenizer_config.json").exists()
+
+        pytest.importorskip("transformers", reason="Local tokenizer validation is optional in hosted-only runtime.")
+        from transformers import AutoTokenizer
 
         tokenizer = AutoTokenizer.from_pretrained(bundle_dir, local_files_only=True)
         encoded = tokenizer("Fuel shortage in Village C", return_tensors="pt")
