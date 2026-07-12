@@ -324,11 +324,8 @@ def get_pending_review_partners(partners_file: Path = PARTNERS_FILE) -> list[dic
 
 def is_partner_routable(partner: dict[str, Any]) -> bool:
     normalized_partner = normalize_partner(partner)
-    notification_channel = str(normalized_partner.get("notification_channel", "")).strip()
     slack_user_id = str(normalized_partner.get("slack_user_id", "")).strip()
-    has_channel_route = bool(notification_channel and notification_channel.lower() != "unknown")
-    has_user_route = bool(slack_user_id)
-    return has_channel_route or has_user_route
+    return bool(slack_user_id)
 
 
 def get_partner_notification_channel(partner: dict[str, Any]) -> str:
@@ -420,6 +417,7 @@ def build_selected_partner(partner: dict[str, Any]) -> dict[str, Any]:
         "max_load": partner.get("max_load", 0),
         "contact_channel": partner.get("contact_channel", "Unknown"),
         "notification_channel": get_partner_notification_channel(partner),
+        "slack_user_id": partner.get("slack_user_id", ""),
         "notes": partner.get("notes", ""),
     }
 

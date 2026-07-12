@@ -1,5 +1,6 @@
 ﻿from __future__ import annotations
 
+import app
 import app_home
 from modules import digest_builder, impact_reporter, state_machine
 
@@ -39,6 +40,7 @@ def _section_text_by_title(blocks: list[dict], title: str) -> str:
         f"📡 {title}",
         f"📌 {title}",
         f"🗂️ {title}",
+        f"🟤 {title}",
     }
     for index, block in enumerate(blocks):
         text = ((block.get("text") or {}).get("text") or "")
@@ -206,3 +208,28 @@ def test_home_view_merges_passed_and_saved_monitored_channels(temp_db):
 
     assert monitored_text.splitlines() == [":satellite_antenna: #a-alerts", ":satellite_antenna: #z-updates"]
 
+
+
+def test_next_case_action_text_distinguishes_escalation_review_from_escalated():
+    review_text = app.next_case_action_text(_case(location="Village Review", status=state_machine.ESCALATION_REVIEW_PENDING))
+    escalated_text = app.next_case_action_text(_case(location="Village Escalated", status=state_machine.ESCALATED))
+
+    assert "wait for approval in the approval channel" in review_text.lower()
+    assert "/continuity escalations" in review_text.lower()
+    assert "open the escalation channel" in escalated_text.lower()
+
+
+def test_daily_digest_separates_waiting_review_from_escalated(temp_db):
+    cases = [
+        _case(location="Village Review", status=state_machine.ESCALATION_REVIEW_PENDING),
+        _case(location="Village Escalated", status=state_machine.ESCALATED),
+    ]
+
+    blocks = digest_builder.build_daily_digest(cases)
+
+    review_text = _section_text_by_title(blocks, "Waiting coordinator review")
+    escalated_text = _section_text_by_title(blocks, "Escalated")
+
+    assert "Village Review" in review_text
+    assert "Village Escalated" not in review_text
+    assert "Village Escalated" in escalated_text

@@ -1,6 +1,7 @@
 from __future__ import annotations
 
 import json
+import os
 import sqlite3
 from datetime import datetime, timedelta, timezone
 from pathlib import Path
@@ -9,9 +10,22 @@ from typing import Any
 from modules import privacy, state_machine
 
 
-DATA_DIR = Path(__file__).resolve().parent / "data"
-DB_PATH = DATA_DIR / "continuitybridge.db"
+DEFAULT_DATA_DIR = Path(__file__).resolve().parent / "data"
+DEFAULT_DB_PATH = DEFAULT_DATA_DIR / "continuitybridge.db"
 
+DB_PATH = Path(
+    os.getenv("DB_PATH")
+    or os.getenv("CONTINUITY_DB_PATH")
+    or os.getenv("DATABASE_PATH")
+    or os.getenv("SQLITE_DB_PATH")
+    or DEFAULT_DB_PATH
+).expanduser()
+DATA_DIR = DB_PATH.parent
+Path(DB_PATH).parent.mkdir(parents=True, exist_ok=True)
+
+
+def get_db_path() -> Path:
+    return Path(DB_PATH).expanduser()
 
 def utc_now() -> str:
     return datetime.now(timezone.utc).isoformat()
@@ -36,7 +50,7 @@ def table_exists(table_name: str) -> bool:
 
 
 def init_db() -> None:
-    DATA_DIR.mkdir(parents=True, exist_ok=True)
+    get_db_path().parent.mkdir(parents=True, exist_ok=True)
 
     with get_connection() as connection:
         connection.execute(
@@ -571,10 +585,15 @@ def list_pending_handoff_approvals() -> list[dict[str, Any]]:
     with get_connection() as connection:
         rows = connection.execute(
             """
-            SELECT id, case_id, requested_by, requested_at, approval_status, approved_by, approved_at, note
-            FROM handoff_approvals
-            WHERE approval_status = 'PENDING'
-            ORDER BY requested_at DESC
+            SELECT ha.id, ha.case_id, ha.requested_by, ha.requested_at, ha.approval_status, ha.approved_by, ha.approved_at, ha.note
+            FROM handoff_approvals ha
+            INNER JOIN (
+                SELECT case_id, MAX(id) AS latest_id
+                FROM handoff_approvals
+                GROUP BY case_id
+            ) latest ON latest.latest_id = ha.id
+            WHERE ha.approval_status = 'PENDING'
+            ORDER BY ha.requested_at DESC
             """
         ).fetchall()
     return [dict(row) for row in rows]
@@ -953,6 +972,7 @@ def clear_all_data() -> None:
         connection.execute("DELETE FROM events")
         connection.execute("DELETE FROM signals")
         connection.execute("DELETE FROM cases")
+        connection.execute("DELETE FROM handoff_approvals")
         connection.execute("DELETE FROM partners")
         connection.execute("DELETE FROM partner_users")
         connection.execute("DELETE FROM partner_candidates")
@@ -969,6 +989,7 @@ def clear_operational_data() -> None:
         connection.execute("DELETE FROM events")
         connection.execute("DELETE FROM signals")
         connection.execute("DELETE FROM cases")
+        connection.execute("DELETE FROM handoff_approvals")
         connection.execute("DELETE FROM alert_controls")
         connection.execute("DELETE FROM alert_state")
         connection.commit()
@@ -979,6 +1000,7 @@ def clear_workspace_data_keep_partners() -> None:
         connection.execute("DELETE FROM events")
         connection.execute("DELETE FROM signals")
         connection.execute("DELETE FROM cases")
+        connection.execute("DELETE FROM handoff_approvals")
         connection.execute("DELETE FROM partner_candidates")
         connection.execute("DELETE FROM alert_controls")
         connection.execute("DELETE FROM alert_state")
@@ -1004,14 +1026,23 @@ def delete_case_bundle_by_location(location: str) -> dict[str, int]:
         case_ids = [str(row["id"]).strip() for row in case_rows if str(row["id"]).strip()]
 
         event_count = 0
+        approval_count = 0
         if case_ids:
             placeholders = ", ".join("?" for _ in case_ids)
             event_count = connection.execute(
                 f"SELECT COUNT(1) AS total FROM events WHERE case_id IN ({placeholders})",
                 case_ids,
             ).fetchone()["total"] or 0
+            approval_count = connection.execute(
+                f"SELECT COUNT(1) AS total FROM handoff_approvals WHERE case_id IN ({placeholders})",
+                case_ids,
+            ).fetchone()["total"] or 0
             connection.execute(
                 f"DELETE FROM events WHERE case_id IN ({placeholders})",
+                case_ids,
+            )
+            connection.execute(
+                f"DELETE FROM handoff_approvals WHERE case_id IN ({placeholders})",
                 case_ids,
             )
 
@@ -1050,6 +1081,7 @@ def delete_case_bundle_by_location(location: str) -> dict[str, int]:
         "cases": int(case_count),
         "signals": int(signal_count),
         "events": int(event_count),
+        "handoff_approvals": int(approval_count),
         "partner_candidates": int(candidate_count),
         "alert_controls": int(alert_control_count),
         "alert_state": int(alert_state_count),

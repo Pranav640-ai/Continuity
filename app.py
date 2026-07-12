@@ -88,9 +88,12 @@ HOSTED_AI_WARMUP_LOCK = threading.Lock()
 
 
 def build_loading_blocks(title: str, body: str) -> list[dict]:
+    detail = str(body or "").strip()
+    if "please wait" not in detail.lower():
+        detail = f"{detail} Please wait...".strip()
     return [
-        build_header_block(f"? {title}"),
-        build_text_section("Status", body),
+        build_header_block(title),
+        build_text_section("Status", f":hourglass_flowing_sand: Working on it.\n{detail}"),
     ]
 
 
@@ -168,7 +171,7 @@ def format_route_display(route: str | None, slack_user_id: str | None = None) ->
             if resolved_route and resolved_route != route_text:
                 formatted_parts.append(f"#{resolved_route}" if not resolved_route.startswith("#") else resolved_route)
             elif not normalized_user_id:
-                formatted_parts.append("Channel unavailable")
+                formatted_parts.append("Route not shown")
         elif re.fullmatch(r"D[A-Z0-9]+", route_text):
             if normalized_user_id:
                 formatted_parts.append(f"<@{normalized_user_id}>")
@@ -211,7 +214,7 @@ def show_action_loading(client, body: dict, title: str, detail: str) -> None:
         client,
         body,
         text=title,
-        blocks=build_loading_blocks(title, f"{detail} Please wait..."),
+        blocks=build_loading_blocks(title, detail),
     )
 
 
@@ -472,6 +475,16 @@ def get_case_template(risk_data: dict | None = None, location: str | None = None
 def build_case_id(location: str) -> str:
     sanitized_location = (location or "Unknown").strip().replace(" ", "_")
     return f"case_{sanitized_location}_{int(time.time())}"
+
+
+def select_partner_for_case(case_state: dict | None) -> tuple[dict | None, dict]:
+    case_state = case_state or {}
+    tool_result = mcp_client.match_partner(
+        get_needed_service_category(case_state),
+        case_state.get("location", RISK_LOCATION),
+        int(case_state.get("crisis_level", 0) or 0),
+    )
+    return tool_result.get("selected_partner"), tool_result
 
 
 def load_cases_from_db() -> dict:
@@ -857,12 +870,8 @@ def build_assistant_partner_text(text: str) -> str:
     if not location or not needed_service_category or needed_service_category == "Unknown":
         return "I need both a location and a service to find a replacement partner."
 
-    tool_result = mcp_client.match_partner(
-        needed_service_category,
-        location,
-        int(case_data.get("crisis_level", 0) or 0),
-    )
-    selected_partner = tool_result.get("selected_partner") or {}
+    selected_partner, tool_result = select_partner_for_case(case_data)
+    selected_partner = selected_partner or {}
     if not selected_partner:
         return (
             "*Replacement Partner Search*\n"
@@ -1451,7 +1460,7 @@ def build_village_directory_blocks(cases: list[dict]) -> list[dict]:
 
 def build_alert_control_response_blocks(action_name: str, location: str, service: str | None, risk_type: str | None) -> list[dict]:
     return [
-        build_header_block("? Autopilot alert updated"),
+        build_header_block("✅ Autopilot alert updated"),
         build_text_section(
             "Case",
             f"*{service or 'Service'}* in *{location}*",
@@ -1679,9 +1688,9 @@ def build_config_blocks(client) -> list[dict]:
             [
                 ("Organization", organization_name),
                 ("Digest channel", slack_refs.format_channel_reference(client, digest_channel_id)),
-                ("? Digest time", digest_time or "08:00"),
+                ("🌅 Digest time", digest_time or "08:00"),
                 ("Escalation channel", slack_refs.format_channel_reference(client, escalation_channel_id)),
-                ("? Approval channel", slack_refs.format_channel_reference(client, approval_channel_id)),
+                ("✅ Approval channel", slack_refs.format_channel_reference(client, approval_channel_id)),
                 ("External watch", external_watch_enabled),
                 ("Watch areas", external_watch_areas),
             ]
@@ -1801,7 +1810,7 @@ def build_case_summary_blocks(case_state: dict) -> list[dict]:
             [
                 ("Service", case_state.get("service", "Unknown")),
                 ("Affected group", case_state.get("affected_group", "Unknown")),
-                ("? Deadline", case_state.get("deadline", "Unknown")),
+                ("⏰ Deadline", case_state.get("deadline", "Unknown")),
                 ("Resumption proof", resumption_summary),
             ]
         ),
@@ -1817,22 +1826,24 @@ def build_case_summary_blocks(case_state: dict) -> list[dict]:
 def next_case_action_text(case_state: dict) -> str:
     normalized_status = state_machine.normalize_status(case_state.get("status"))
     if normalized_status in {state_machine.DETECTED, state_machine.INVESTIGATING}:
-        return "Next: investigate the evidence and find cover."
+        return "Next: click View Current Risk or run `/continuity case <location>`, then click Find cover."
     if normalized_status == state_machine.COVER_FOUND:
-        return "Next: generate the handoff."
+        return "Next: click Generate handoff from the case card."
     if normalized_status == state_machine.HANDOFF_DRAFT:
-        return "Next: request approval."
+        return "Next: click Request approval from the handoff card."
     if normalized_status == state_machine.APPROVED:
-        return "Next: send the request to the partner."
+        return "Next: click Send to partner after approval."
     if normalized_status in {state_machine.PARTNER_NOTIFIED, state_machine.MORE_INFO_REQUESTED}:
-        return "Next: wait for the partner response or clarify what is missing."
+        return "Next: wait for the partner buttons, or reopen the case card and clarify what is missing."
     if normalized_status in {state_machine.PARTNER_ACCEPTED, state_machine.COVERAGE_CONFIRMATION_PENDING}:
-        return "Next: confirm the first delivery, visit, or activity resumed."
+        return "Next: click Confirm service resumed after the first delivery, visit, or activity is completed."
+    if normalized_status == state_machine.ESCALATION_REVIEW_PENDING:
+        return "Next: wait for approval in the approval channel or run `/continuity escalations` to review pending escalation requests."
     if normalized_status == state_machine.ESCALATED:
-        return "Next: follow up with the escalation channel."
+        return "Next: open the escalation channel and coordinate follow-up there with the latest case summary."
     if normalized_status == state_machine.COVERED:
-        return "Next: keep monitoring to ensure service remains stable."
-    return "Next: review the latest case activity."
+        return "Next: keep monitoring the watched channels or run `/continuity dashboard` to confirm the case stays stable."
+    return "Next: run `/continuity dashboard` or `/continuity case <location>` to review the latest case activity."
 
 
 def concise_next_action_text(case_state: dict) -> str:
@@ -1914,7 +1925,7 @@ def build_service_resumed_modal(
 
 def build_service_covered_receipt_blocks(updated_case: dict) -> list[dict]:
     return [
-        build_header_block("? Service covered"),
+        build_header_block("✅ Service covered"),
         build_fields_section(
             [
                 ("Service", updated_case.get("service", "Unknown")),
@@ -2124,28 +2135,28 @@ def route_escalation_alert(
     reason: str,
 ) -> None:
     escalation_case = dict(case_data or {})
-    escalation_case["status"] = "Escalated"
+    escalation_case["status"] = escalation_case.get("status") or state_machine.ESCALATION_REVIEW_PENDING
     escalation_case["escalation_reason"] = reason
-    escalation_channel_id = escalation_router.get_escalation_channel() or current_channel_id
-    if not escalation_channel_id:
+    approval_channel_id = get_approval_channel_id() or current_channel_id
+    if not approval_channel_id:
         return
 
     result = safe_slack_call(
         client.chat_postMessage,
-        channel=escalation_channel_id,
-        text="Escalation Required",
+        channel=approval_channel_id,
+        text="Escalation approval needed",
         blocks=escalation_router.build_escalation_card(escalation_case),
     )
     if (
         not result.get("ok")
         and result.get("error") == "not_in_channel"
         and current_channel_id
-        and current_channel_id != escalation_channel_id
+        and current_channel_id != approval_channel_id
     ):
         safe_slack_call(
             client.chat_postMessage,
             channel=current_channel_id,
-            text="Escalation Required",
+            text="Escalation approval needed",
             blocks=escalation_router.build_escalation_card(escalation_case),
         )
 
@@ -2210,7 +2221,7 @@ def update_case_status(status: str, selected_partner: dict | None = None):
 def is_high_risk_case(case_state: dict) -> bool:
     normalized_status = normalize_status_for_counts(case_state.get("status"))
     confidence = int(case_state.get("confidence_score", case_state.get("confidence", 0)) or 0)
-    return "at risk" in normalized_status or normalized_status == "escalated" or confidence >= 80
+    return "at risk" in normalized_status or normalized_status in {"waiting coordinator review", "escalated"} or confidence >= 80
 
 
 def is_pending_handoff_case(case_state: dict) -> bool:
@@ -2658,12 +2669,7 @@ def post_replacement_message(respond):
     if not has_real_case_identity(active_risk_data):
         require_active_case_for_action(respond, "find cover")
         return
-    tool_result = mcp_client.match_partner(
-        get_needed_service_category(active_risk_data),
-        active_risk_data.get("location", RISK_LOCATION),
-        int(active_risk_data.get("crisis_level", 0) or 0),
-    )
-    best_partner = tool_result.get("selected_partner")
+    best_partner, tool_result = select_partner_for_case(active_risk_data)
 
     if not best_partner:
         respond(
@@ -2689,12 +2695,7 @@ def post_handoff_message(respond):
     if not has_real_case_identity(active_risk_data):
         require_active_case_for_action(respond, "generate a handoff")
         return
-    tool_result = mcp_client.match_partner(
-        get_needed_service_category(active_risk_data),
-        active_risk_data.get("location", RISK_LOCATION),
-        int(active_risk_data.get("crisis_level", 0) or 0),
-    )
-    best_partner = tool_result.get("selected_partner")
+    best_partner, tool_result = select_partner_for_case(active_risk_data)
     if not best_partner:
         respond(
             response_type="in_channel",
@@ -2765,17 +2766,25 @@ def post_request_handoff_approval_message(respond, client=None, current_channel_
     )
 
 def post_view_current_risk_message(respond):
-    active_risk_data = get_active_risk_data()
-    if not has_real_case_identity(active_risk_data):
+    active_case = get_active_case_state() or get_active_risk_data()
+    if not has_real_case_identity(active_case):
         respond(
             response_type="in_channel",
             blocks=build_empty_dashboard_blocks(),
             text="No active continuity cases",
         )
         return
+    normalized_status = state_machine.normalize_status(active_case.get("status"))
+    if normalized_status in {state_machine.COVERED, state_machine.CLOSED}:
+        respond(
+            response_type="in_channel",
+            blocks=build_case_summary_blocks(active_case),
+            text="Continuity case summary",
+        )
+        return
     respond(
         response_type="in_channel",
-        blocks=build_risk_card_blocks(active_risk_data),
+        blocks=build_risk_card_blocks(active_case),
         text="Service Continuity Risk",
     )
 
@@ -2894,7 +2903,7 @@ def build_handoff_guide_blocks(risk_data: dict, continuity_guide: str) -> list[d
                 ("Service", risk_data.get("service", "Unknown")),
                 ("Location", risk_data.get("location", "Unknown")),
                 ("Replacement provider", risk_data.get("replacement_partner") or "Not selected"),
-                ("? Deadline", risk_data.get("deadline", "Unknown")),
+                ("⏰ Deadline", risk_data.get("deadline", "Unknown")),
             ]
         ),
         {"type": "divider"},
@@ -2937,7 +2946,7 @@ def build_partner_responsibilities_blocks(risk_data: dict) -> list[dict]:
         "5. Share a status update after the first 48 hours."
     )
     blocks = [
-        build_header_block("? Before you accept"),
+        build_header_block("📋 Before you accept"),
         build_fields_section(
             [
                 ("Service", risk_data.get("service", "Unknown")),
@@ -2981,12 +2990,7 @@ def post_send_to_partner_message(respond, client=None, current_channel_id: str |
     if not is_case_ready_for_partner_send(active_risk_data):
         not_ready_message(respond)
         return
-    tool_result = mcp_client.match_partner(
-        get_needed_service_category(active_risk_data),
-        active_risk_data.get("location", RISK_LOCATION),
-        int(active_risk_data.get("crisis_level", 0) or 0),
-    )
-    best_partner = tool_result.get("selected_partner")
+    best_partner, tool_result = select_partner_for_case(active_risk_data)
     if not best_partner:
         respond(
             response_type="ephemeral",
@@ -3001,19 +3005,24 @@ def post_send_to_partner_message(respond, client=None, current_channel_id: str |
         or best_partner.get("contact_channel")
         or ""
     )
-    partner_slack_user_id = str((partner_directory_entry or {}).get("slack_user_id", "")).strip()
+    partner_slack_user_id = str((partner_directory_entry or {}).get("slack_user_id", "")).strip() or str(best_partner.get("slack_user_id", "")).strip()
     continuity_guide = str(active_risk_data.get("continuity_guide", "")).strip()
+    handoff_brief = str(active_risk_data.get("handoff_brief", "")).strip()
     if not continuity_guide:
         continuity_guide = build_structured_handoff_guide_text(active_risk_data, best_partner)
         active_risk_data["continuity_guide"] = continuity_guide
-        case_state = get_or_create_case(
-            active_risk_data.get("location", RISK_LOCATION),
-            {
-                "evidence": active_risk_data.get("evidence", []),
-                "continuity_guide": continuity_guide,
-            },
-        )
-        save_case_state(case_state)
+    if not handoff_brief:
+        handoff_brief = build_simple_handoff_brief(active_risk_data, best_partner)
+        active_risk_data["handoff_brief"] = handoff_brief
+    case_state = get_or_create_case(
+        active_risk_data.get("location", RISK_LOCATION),
+        {
+            "evidence": active_risk_data.get("evidence", []),
+            "continuity_guide": continuity_guide,
+            "handoff_brief": handoff_brief,
+        },
+    )
+    save_case_state(case_state)
 
     partner_blocks = build_partner_handoff_request_blocks(
         active_risk_data,
@@ -3025,28 +3034,20 @@ def post_send_to_partner_message(respond, client=None, current_channel_id: str |
     destination_label = ""
     destination_channel_id = None
 
-    if not partner_directory_entry or not is_partner_routable(partner_directory_entry):
+    if not partner_slack_user_id:
         respond(
             response_type="ephemeral",
-            text=f"{partner_name} is approved but not routable yet. Add a partner channel or partner Slack user before sending the handoff.",
+            text=f"{partner_name} needs a partner Slack user before sending the handoff. Use `/continuity partner-route-set {partner_name} @username`.",
         )
         return
 
-    if client and partner_directory_entry:
-        slack_user_id = str(partner_directory_entry.get("slack_user_id", "")).strip()
-        notification_channel = str(partner_directory_entry.get("notification_channel", "")).strip()
-        if notification_channel.lower() in PLACEHOLDER_ROUTE_VALUES:
-            notification_channel = ""
+    if client:
+        slack_user_id = partner_slack_user_id
         try:
             if slack_user_id:
                 dm_response = client.conversations_open(users=slack_user_id)
                 destination_channel_id = dm_response.get("channel", {}).get("id")
                 destination_label = f"DM with <@{slack_user_id}>"
-            elif notification_channel:
-                resolved_channel_id = slack_refs.resolve_named_channel_id(client, notification_channel)
-                if resolved_channel_id:
-                    destination_channel_id = resolved_channel_id
-                    destination_label = notification_channel
         except SlackApiError as error:
             error_code = error.response.get("error") if error.response else "unknown_error"
             if error_code in {"missing_scope", "not_allowed_token_type", "method_not_supported_for_channel_type"}:
@@ -3054,8 +3055,8 @@ def post_send_to_partner_message(respond, client=None, current_channel_id: str |
                     response_type="ephemeral",
                     text=(
                         f"Slack could not open a DM to {partner_name}. "
-                        "Reinstall the Slack app with `im:write`, or set a partner channel route with "
-                        f"`/continuity partner-route-set {partner_name} #channel`."
+                        "Reinstall the Slack app with `im:write`, then set a partner Slack user with "
+                        f"`/continuity partner-route-set {partner_name} @username`."
                     ),
                 )
                 return
@@ -3064,7 +3065,7 @@ def post_send_to_partner_message(respond, client=None, current_channel_id: str |
                 text=(
                     f"Slack could not open the partner route for {partner_name}. "
                     f"Slack error: `{error_code}`. "
-                    "Use `/continuity partner-route-set PartnerName @user` or set a channel route."
+                    "Use `/continuity partner-route-set PartnerName @user`."
                 ),
             )
             return
@@ -3072,7 +3073,7 @@ def post_send_to_partner_message(respond, client=None, current_channel_id: str |
     if not destination_channel_id:
         respond(
             response_type="ephemeral",
-            text=f"Could not open a live route to {partner_name}. Repair the partner DM or channel route, then try again.",
+            text=f"Could not open a DM to {partner_name}. Check `im:write`, then run `/continuity partner-route-set {partner_name} @username`.",
         )
         return
 
@@ -3179,7 +3180,7 @@ def build_risk_card_blocks(risk_data: dict | None = None):
                 [
                     ("Service", service_name),
                     ("Location", action_location),
-                    ("? Deadline", clean_deadline),
+                    ("⏰ Deadline", clean_deadline),
                     ("Status", build_status_badge(merged_case.get("status", state_machine.DETECTED))),
                 ]
             ),
@@ -3201,7 +3202,7 @@ def build_risk_card_blocks(risk_data: dict | None = None):
                 if visible_missing
                 else []
             ),
-            build_text_section("Next", "Review the risk, choose a replacement provider, and start the handoff."),
+            build_text_section("Next", "Click *Find cover* now. If no provider fits, click *Escalate* or run `/continuity escalations` after posting the request for approval."),
             {"type": "divider"},
             {
                 "type": "actions",
@@ -3263,7 +3264,7 @@ def build_match_card_blocks(partner: dict, tool_result: dict, location: str | No
         ),
         build_text_section("Why selected", reasoning_lines),
         build_text_section("Route", f"*Replacement provider route:* {provider_route}"),
-        build_text_section("Next", "Generate the handoff."),
+        build_text_section("Next", "If this provider looks right, click *Generate handoff* now."),
         {"type": "divider"},
         {
             "type": "actions",
@@ -3292,13 +3293,13 @@ def build_handoff_card_blocks(plan: dict, location: str | None = None):
                 ("Location", display_location_name(plan.get("location"))),
                 ("Current provider/team", display_current_team_name(plan.get("current_team"))),
                 ("Replacement provider", display_partner_name(plan.get("replacement_partner"))),
-                ("? Deadline", display_deadline(plan.get("deadline"))),
+                ("⏰ Deadline", display_deadline(plan.get("deadline"))),
             ]
         ),
         {"type": "divider"},
         build_text_section("Brief", handoff_brief_text),
         build_text_section("Contacts", build_handoff_contacts_text(plan)),
-        build_text_section("Next", "Request approval."),
+        build_text_section("Next", "If the brief looks correct, click *Request approval* now."),
         {"type": "divider"},
         {
             "type": "actions",
@@ -3325,7 +3326,7 @@ def build_handoff_card_blocks(plan: dict, location: str | None = None):
 
 def build_approval_request_card_blocks(case_state: dict, approval_channel_configured: bool) -> list[dict]:
     summary = str(case_state.get("ai_summary") or case_state.get("problem") or "Handoff summary pending.").strip()
-    next_text = "Review and approve if ready."
+    next_text = "Review the brief here, then click *Approve Handoff*. If the case should be escalated instead, click *Escalate*."
     if not approval_channel_configured:
         next_text = "Approval channel is not configured. Review here."
     return [
@@ -3334,7 +3335,7 @@ def build_approval_request_card_blocks(case_state: dict, approval_channel_config
             [
                 ("Service", case_state.get("service", "Unknown")),
                 ("Location", case_state.get("location", "Unknown")),
-                ("? Deadline", case_state.get("deadline", "Unknown")),
+                ("⏰ Deadline", case_state.get("deadline", "Unknown")),
                 ("Provider", case_state.get("replacement_partner") or "Not selected"),
             ]
         ),
@@ -3417,6 +3418,10 @@ def build_dashboard_card_blocks(case_state: dict):
         case for case in prioritized_cases
         if normalize_status_for_counts(case.get("status")) in {"partner accepted", "coverage confirmation pending"}
     ]
+    escalation_review_cases = [
+        case for case in prioritized_cases
+        if normalize_status_for_counts(case.get("status")) == "waiting coordinator review"
+    ]
     escalated_cases = [
         case for case in prioritized_cases
         if normalize_status_for_counts(case.get("status")) == "escalated"
@@ -3495,7 +3500,7 @@ def build_dashboard_card_blocks(case_state: dict):
             )
         for case in near_deadline_cases[:3]:
             risk_focus_lines.append(
-                f"• *{display_service_name(case.get('service'))}* - {display_location_name(case.get('location'))}\n    ? {display_deadline(case.get('deadline'))}"
+                f"• *{display_service_name(case.get('service'))}* - {display_location_name(case.get('location'))}\n    ⏰ {display_deadline(case.get('deadline'))}"
             )
         extra_sections.append(
             build_text_section(
@@ -3511,7 +3516,7 @@ def build_dashboard_card_blocks(case_state: dict):
                 ("Total cases", str(total_cases)),
                 ("Active risks", str(high_risk_cases)),
                 ("Pending handoffs", str(pending_handoffs)),
-                ("? Services covered", str(covered_services)),
+                ("✅ Services covered", str(covered_services)),
             ]
         ),
         {"type": "divider"},
@@ -3622,7 +3627,7 @@ def post_approve_handoff_message(respond, approved_by: str = ""):
                     ("Deadline", active_case.get("deadline", "Unknown")),
                 ]
             ),
-            build_text_section("Next", "Send this handoff to the replacement partner."),
+            build_text_section("Next", "Click *Send to partner* now to deliver the handoff request."),
             {
                 "type": "actions",
                 "elements": [
@@ -3671,7 +3676,7 @@ def post_partner_accept_message(respond, client=None):
                     ("Status", build_status_badge(state_machine.PARTNER_ACCEPTED)),
                 ]
             ),
-            build_text_section("Next", "Waiting for delivery confirmation. Confirm the first delivery, visit, stock arrival, or activity once it is completed."),
+            build_text_section("Next", "After the first delivery, visit, stock arrival, or resumed activity is confirmed, click *Confirm service resumed*."),
             {
                 "type": "actions",
                 "elements": [
@@ -3760,7 +3765,7 @@ def post_escalate_message(respond, client=None, current_channel_id: str | None =
         require_active_case_for_action(respond, "escalate a case")
         return
     apply_case_transition(
-        state_machine.ESCALATED,
+        state_machine.ESCALATION_REVIEW_PENDING,
         actor="coordinator",
         reason="Manual escalation requested by user.",
         force=True,
@@ -3775,7 +3780,13 @@ def post_escalate_message(respond, client=None, current_channel_id: str | None =
         )
     respond(
         response_type="in_channel",
-        text="Case escalated to cluster coordination.",
+        text="Waiting for escalation approval.",
+        blocks=[
+            build_header_block("Waiting for escalation approval"),
+            build_text_section("Status", f"{display_service_name(active_case.get('service'))} in {display_location_name(active_case.get('location'))}"),
+            build_text_section("Next", "Open the approval channel or run `/continuity escalations`, then approve or deny this escalation request there."),
+            build_footer_context(active_case.get("id")),
+        ],
     )
 
 
@@ -3825,9 +3836,9 @@ def post_partner_decline_message(respond, client=None, current_channel_id: str |
         return
     update_partner_response(get_active_partner_name(), "DECLINED")
     apply_case_transition(
-        state_machine.PARTNER_DECLINED,
+        state_machine.ESCALATION_REVIEW_PENDING,
         actor="partner",
-        reason="Replacement partner declined the handoff request.",
+        reason="Replacement partner declined the handoff request. Coordinator review needed.",
         force=True,
     )
     active_case = get_active_case_state() or active_case
@@ -3841,11 +3852,11 @@ def post_partner_decline_message(respond, client=None, current_channel_id: str |
             client,
             current_channel_id or active_case.get("coordinator_channel_id"),
             active_case,
-            "Replacement partner declined the handoff request.",
+            "Replacement partner declined the handoff request. Coordinator review needed.",
         )
     respond(
         response_type="in_channel",
-        text=f"{decline_message} Case escalated to cluster coordination.",
+        text=f"{decline_message} The case is now waiting for escalation approval in the approval channel.",
     )
 
 
@@ -3858,22 +3869,52 @@ def build_partner_handoff_request_blocks(
 ) -> list[dict]:
     active_risk_data = enrich_case_with_recent_evidence(active_risk_data)
     active_risk_data = privacy.sanitize_case_for_role(active_risk_data, "partner")
-    explainability = evidence_explainer.build_explainability_summary(active_risk_data, active_risk_data.get("evidence", []))
-    return [
-        build_header_block(f"{partner_name} is asked to cover this service"),
-        build_fields_section(
-            [
-                ("Service", active_risk_data.get("service", RISK_SERVICE_NAME)),
-                ("Location", active_risk_data.get("location", RISK_LOCATION)),
-                ("? Deadline", active_risk_data.get("deadline", RISK_DATA["deadline"])),
-                ("Request", "Keep the service running without interruption."),
-            ]
-        ),
-        {"type": "divider"},
-        build_text_section("Reason", explainability.get("why_flagged", "Service continuity is at risk and partner support is needed.")),
-        build_text_section("Evidence", "\n".join(f"• {line}" for line in explainability.get("evidence_display_bullets", [])[:2]) or "No supporting evidence captured yet."),
-        build_text_section("Route", format_route_display(partner_contact_channel, partner_slack_user_id)),
-        build_text_section("Next", "Accept, ask for more info, or decline."),
+
+    service = display_service_name(active_risk_data.get("service", RISK_SERVICE_NAME))
+    location = display_location_name(active_risk_data.get("location", RISK_LOCATION))
+    deadline = display_deadline(active_risk_data.get("deadline", RISK_DATA["deadline"]))
+    affected_group = str(active_risk_data.get("affected_group") or "").strip()
+    current_provider = display_current_team_name(active_risk_data.get("current_team"))
+    handoff_brief_text = truncate_mrkdwn(str(active_risk_data.get("handoff_brief") or "").strip(), 320)
+    evidence_text = format_evidence_lines(active_risk_data.get("evidence", []), limit=2)
+
+    fields = [
+        ("Service", service),
+        ("Location", location),
+    ]
+    if deadline != "Deadline not confirmed":
+        fields.append(("Deadline", deadline))
+    if affected_group and affected_group.lower() not in {"unknown", "not confirmed", "affected group not confirmed"}:
+        fields.append(("People served", affected_group))
+    if current_provider != "Current provider not confirmed":
+        fields.append(("Current provider", current_provider))
+
+    request_lines = [
+        f"Can *{partner_name}* help keep *{service}* running in *{location}*?",
+        "Choose one response below so the coordinator can update the case.",
+    ]
+    if deadline != "Deadline not confirmed":
+        request_lines.insert(1, f"Target timing: *{deadline}*.")
+
+    action_lines = [
+        f"- Confirm whether you can cover *{service}* in *{location}*.",
+        "- Use *Accept*, *Need More Info*, or *Decline* below.",
+    ]
+    if deadline != "Deadline not confirmed":
+        action_lines.append(f"- If accepting, plan the first delivery or service step by *{deadline}*.")
+
+    blocks = [
+        build_header_block(f"{partner_name} coverage request"),
+        build_fields_section(fields),
+        build_text_section("Request", "\n".join(request_lines)),
+    ]
+    if handoff_brief_text:
+        blocks.append(build_text_section("Handoff brief", handoff_brief_text))
+    blocks.append(build_text_section("Your next steps", "\n".join(action_lines)))
+    if evidence_text != "No supporting evidence captured yet.":
+        blocks.append(build_text_section("Evidence", evidence_text))
+    blocks.extend([
+        build_text_section("Response options", "Accept if you can cover it, ask for more info if details are missing, or decline if you cannot support this request."),
         {"type": "divider"},
         {
             "type": "actions",
@@ -3901,8 +3942,8 @@ def build_partner_handoff_request_blocks(
             ],
         },
         build_footer_context(active_risk_data.get("id")),
-    ]
-
+    ])
+    return blocks
 
 def print_ai_startup_configuration() -> None:
     remote_ai_enabled = remote_ai.is_remote_ai_configured()
@@ -4467,7 +4508,7 @@ def build_app() -> App:
             return
 
         if normalized_text == "watch":
-            if not permissions.require_any_role(user_id, {permissions.COORDINATOR, permissions.APPROVER}, respond):
+            if not permissions.require_any_role(user_id, {permissions.APPROVER}, respond):
                 return
             channel_id = command.get("channel_id", "")
             channel_name = (
@@ -4483,7 +4524,7 @@ def build_app() -> App:
             return
 
         if normalized_text == "unwatch":
-            if not permissions.require_any_role(user_id, {permissions.COORDINATOR, permissions.APPROVER}, respond):
+            if not permissions.require_any_role(user_id, {permissions.APPROVER}, respond):
                 return
             channel_id = command.get("channel_id", "")
             database.remove_monitored_channel(channel_id)
@@ -4495,7 +4536,7 @@ def build_app() -> App:
             return
 
         if normalized_text == "channels":
-            if not permissions.require_any_role(user_id, {permissions.COORDINATOR, permissions.APPROVER}, respond):
+            if not permissions.require_any_role(user_id, {permissions.APPROVER}, respond):
                 return
             monitored_channels = database.get_monitored_channels()
             if not monitored_channels:
@@ -4698,6 +4739,26 @@ def build_app() -> App:
             )
             return
 
+        if normalized_text == "escalations":
+            if not permissions.require_any_role(user_id, {permissions.APPROVER}, respond):
+                return
+            escalation_cases = [
+                case for case in get_dashboard_cases()
+                if state_machine.normalize_status(case.get("status")) == state_machine.ESCALATION_REVIEW_PENDING
+            ]
+            if not escalation_cases:
+                respond(response_type="in_channel", text="No cases are waiting for escalation approval.")
+                return
+            blocks = [build_header_block("Escalation approval queue")]
+            for index, case in enumerate(escalation_cases[:5]):
+                if index:
+                    blocks.append({"type": "divider"})
+                case_payload = dict(case)
+                case_payload["escalation_reason"] = str(case.get("escalation_reason") or case.get("problem") or "Escalation approval requested.")
+                blocks.extend(escalation_router.build_escalation_card(case_payload))
+            respond(response_type="in_channel", text="Escalation approval queue", blocks=blocks)
+            return
+
         if normalized_text.startswith("escalate"):
             if not permissions.require_any_role(user_id, {permissions.COORDINATOR, permissions.APPROVER}, respond):
                 return
@@ -4717,7 +4778,7 @@ def build_app() -> App:
                 return
 
             set_active_case_location(location)
-            apply_case_transition(state_machine.ESCALATED, actor=user_id or "user", reason="Manual escalation requested.", force=True)
+            apply_case_transition(state_machine.ESCALATION_REVIEW_PENDING, actor=user_id or "user", reason="Manual escalation requested.", force=True)
             active_case = get_active_case_state() or case_state
             route_escalation_alert(
                 client,
@@ -4727,7 +4788,13 @@ def build_app() -> App:
             )
             respond(
                 response_type="in_channel",
-                text="Case escalated to cluster coordination.",
+                text="Waiting for escalation approval.",
+                blocks=[
+                    build_header_block("Waiting for escalation approval"),
+                    build_text_section("Status", f"{display_service_name(active_case.get('service'))} in {display_location_name(active_case.get('location'))}"),
+                    build_text_section("Next", "Open the approval channel or run `/continuity escalations`, then approve or deny this escalation request there."),
+                    build_footer_context(active_case.get("id")),
+                ],
             )
             publish_app_home(client, user_id)
             return
@@ -4793,10 +4860,8 @@ def build_app() -> App:
                 respond(
                     response_type="ephemeral",
                     text=(
-                        "This partner needs a route before approval.\n\n"
-                        f"Add a Slack user route:\n`/continuity partner-route-set {partner_name} @username`\n\n"
-                        f"Or add a channel route:\n`/continuity partner-route-set {partner_name} #partner-channel`\n\n"
-                        "If using a channel, invite the app there first with `/invite @Continuity`."
+                        "This partner needs a Slack user route before approval.\\n\\n"
+                        f"Add one with:\\n`/continuity partner-route-set {partner_name} @username`"
                     ),
                 )
                 return
@@ -4868,13 +4933,13 @@ def build_app() -> App:
         if normalized_text.startswith("partner-route-set"):
             command_args = raw_text[len("partner-route-set"):].strip()
             if not command_args or " " not in command_args:
-                respond(response_type="ephemeral", text="Use /continuity partner-route-set PartnerName #channel or @user")
+                respond(response_type="ephemeral", text="Use /continuity partner-route-set PartnerName @user")
                 return
             partner_name, route_reference = command_args.rsplit(" ", 1)
             partner_name = partner_name.strip()
             route_reference = route_reference.strip()
             if not partner_name or not route_reference:
-                respond(response_type="ephemeral", text="Use /continuity partner-route-set PartnerName #channel or @user")
+                respond(response_type="ephemeral", text="Use /continuity partner-route-set PartnerName @user")
                 return
             if not get_partner_directory_entry(partner_name):
                 respond(response_type="ephemeral", text="Partner not found.")
@@ -4888,20 +4953,9 @@ def build_app() -> App:
 
             route_kind = classify_partner_route_reference(route_reference)
             if route_kind == "CHANNEL":
-                resolved_channel_id, resolved_channel_name = slack_refs.resolve_channel_reference(client, route_reference)
-                if not resolved_channel_id:
-                    respond(
-                        response_type="ephemeral",
-                        text="Channel not found. Use a channel mention, `#channel-name`, or a Slack channel ID.",
-                    )
-                    return
-                updated_partner = update_partner_notification_channel(partner_name, resolved_channel_id)
-                if not updated_partner:
-                    respond(response_type="ephemeral", text="Partner not found.")
-                    return
                 respond(
-                    response_type="in_channel",
-                    text=f"Partner route updated: #{resolved_channel_name or resolved_channel_id}",
+                    response_type="ephemeral",
+                    text="Partner routes now use Slack users only. Use `/continuity partner-route-set PartnerName @user`.",
                 )
                 return
 
@@ -4928,7 +4982,7 @@ def build_app() -> App:
 
             respond(
                 response_type="ephemeral",
-                text="Route not recognized. Use a channel like #partner-carebridge or a user like @name.",
+                text="Route not recognized. Use a Slack user like @name or U12345678.",
             )
             return
 
@@ -5010,6 +5064,7 @@ def build_app() -> App:
                 blocks=build_village_directory_blocks(database.get_all_cases()),
             )
             return
+
 
         if normalized_text == "dashboard":
             respond(
@@ -5550,17 +5605,13 @@ def build_app() -> App:
         services_supported = split_csv_values(str(values["services_supported_input"]["value"].get("value") or ""))
         coverage_locations = split_csv_values(str(values["locations_covered_input"]["value"].get("value") or ""))
         capacity_status = values["capacity_status_input"]["value"].get("selected_option", {}).get("value", "UNKNOWN")
-        route_type = str(values["route_type_input"]["value"].get("selected_option", {}).get("value") or "CHANNEL").strip().upper()
         route_value = str(values["route_value_input"]["value"].get("value") or "").strip()
         constraints = split_csv_values(str(values["constraints_input"]["value"].get("value") or ""))
         resolved_notification_channel = ""
         slack_user_id = ""
 
         if route_value:
-            if route_type == "CHANNEL":
-                resolved_notification_channel, _ = slack_refs.resolve_channel_reference(client, route_value)
-            elif route_type == "USER":
-                slack_user_id = resolve_slack_user_id(client, route_value)
+            slack_user_id = resolve_slack_user_id(client, route_value)
         errors = {}
         if not partner_name:
             errors["partner_name_input"] = "Enter the partner name."
@@ -5570,13 +5621,8 @@ def build_app() -> App:
             errors["locations_covered_input"] = "List at least one covered location."
         if not route_value:
             errors["route_value_input"] = "Enter the selected route."
-        elif route_type not in {"CHANNEL", "USER"}:
-            errors["route_type_input"] = "Choose Channel or Slack user."
-        elif not resolved_notification_channel and not slack_user_id:
-            if route_type == "CHANNEL":
-                errors["route_value_input"] = "Enter a valid channel mention, channel name, or channel ID."
-            elif route_type == "USER":
-                errors["route_value_input"] = "Enter a valid Slack user mention or Slack user ID."
+        elif not slack_user_id:
+            errors["route_value_input"] = "Enter a valid Slack user mention or Slack user ID."
         if errors:
             ack(response_action="errors", errors=errors)
             return
@@ -5629,6 +5675,7 @@ def build_app() -> App:
                         blocks=partner_registration.build_partner_review_blocks(saved_partner),
                     )
 
+    @app.view("onboarding_welcome")
     @app.view(onboarding.WELCOME_CALLBACK_ID)
     def handle_onboarding_welcome(ack, body):
         values = body["view"]["state"]["values"]
@@ -5645,6 +5692,7 @@ def build_app() -> App:
         metadata["organization_name"] = organization_name
         ack(response_action="update", view=onboarding.build_channels_modal(metadata))
 
+    @app.view("onboarding_channels")
     @app.view(onboarding.CHANNELS_CALLBACK_ID)
     def handle_onboarding_channels(ack, body, client):
         metadata = onboarding.decode_metadata(body.get("view", {}).get("private_metadata"))
@@ -5672,6 +5720,7 @@ def build_app() -> App:
         metadata["monitored_channels"] = selected_channel_records
         ack(response_action="update", view=onboarding.build_digest_modal(metadata))
 
+    @app.view("onboarding_digest")
     @app.view(onboarding.DIGEST_CALLBACK_ID)
     def handle_onboarding_digest(ack, body, client):
         metadata = onboarding.decode_metadata(body.get("view", {}).get("private_metadata"))
@@ -5701,6 +5750,7 @@ def build_app() -> App:
         metadata["escalation_channel_name"] = slack_refs.lookup_channel_name(client, escalation_channel_id)
         ack(response_action="update", view=onboarding.build_partners_modal(metadata))
 
+    @app.view("onboarding_partners")
     @app.view(onboarding.PARTNERS_CALLBACK_ID)
     def handle_onboarding_partners(ack, body, client):
         ack()
@@ -5752,6 +5802,22 @@ def build_app() -> App:
 
     @app.view(SERVICE_RESUMED_MODAL_CALLBACK)
     def handle_service_resumed_confirmation(ack, body, client):
+        location = str(json.loads(body.get("view", {}).get("private_metadata") or "{}").get("location", "")).strip()
+        if location:
+            set_active_case_location(location)
+        active_case = get_active_case_state() or get_active_risk_data()
+        actor_id = body.get("user", {}).get("id")
+        if not (
+            permissions.has_any_role(actor_id, {permissions.APPROVER})
+            or can_user_act_for_partner(actor_id, active_case)
+        ):
+            ack()
+            safe_slack_call(
+                client.chat_postMessage,
+                channel=actor_id,
+                text="You do not have permission to confirm service resumed for this case.",
+            )
+            return
         values = body["view"]["state"]["values"]
         metadata = json.loads(body.get("view", {}).get("private_metadata") or "{}")
         location = str(metadata.get("location", "")).strip()
@@ -5985,24 +6051,24 @@ def build_app() -> App:
             "Collecting recent risk context, rules, and contacts.",
         )
         active_risk_data = enrich_case_with_recent_evidence(get_active_risk_data())
-        tool_result = mcp_client.match_partner(
-            get_needed_service_category(active_risk_data),
-            active_risk_data.get("location", RISK_LOCATION),
-            int(active_risk_data.get("crisis_level", 0) or 0),
-        )
-        best_partner = tool_result.get("selected_partner")
+        best_partner, tool_result = select_partner_for_case(active_risk_data)
         continuity_guide = str(active_risk_data.get("continuity_guide", "")).strip()
+        handoff_brief = str(active_risk_data.get("handoff_brief", "")).strip()
         if not continuity_guide:
             continuity_guide = build_structured_handoff_guide_text(active_risk_data, best_partner)
             active_risk_data["continuity_guide"] = continuity_guide
-            case_state = get_or_create_case(
-                active_risk_data.get("location", RISK_LOCATION),
-                {
-                    "evidence": active_risk_data.get("evidence", []),
-                    "continuity_guide": continuity_guide,
-                },
-            )
-            save_case_state(case_state)
+        if not handoff_brief:
+            handoff_brief = build_simple_handoff_brief(active_risk_data, best_partner)
+            active_risk_data["handoff_brief"] = handoff_brief
+        case_state = get_or_create_case(
+            active_risk_data.get("location", RISK_LOCATION),
+            {
+                "evidence": active_risk_data.get("evidence", []),
+                "continuity_guide": continuity_guide,
+                "handoff_brief": handoff_brief,
+            },
+        )
+        save_case_state(case_state)
         respond(
             response_type="in_channel",
             text="Handoff Guide",
@@ -6043,12 +6109,7 @@ def build_app() -> App:
             "Rebuilding the current handoff request card.",
         )
         active_risk_data = enrich_case_with_recent_evidence(get_active_risk_data())
-        tool_result = mcp_client.match_partner(
-            get_needed_service_category(active_risk_data),
-            active_risk_data.get("location", RISK_LOCATION),
-            int(active_risk_data.get("crisis_level", 0) or 0),
-        )
-        best_partner = tool_result.get("selected_partner")
+        best_partner, tool_result = select_partner_for_case(active_risk_data)
         partner_name = best_partner.get("name", "Selected partner") if best_partner else str(active_risk_data.get("replacement_partner") or "Selected partner")
         partner_directory_entry = get_partner_directory_entry(partner_name)
         partner_contact_channel = (
@@ -6157,11 +6218,17 @@ def build_app() -> App:
     @app.action("mark_covered")
     def handle_mark_covered(ack, respond, body, client):
         ack()
-        if not permissions.require_any_role(body.get("user", {}).get("id"), {permissions.APPROVER}, respond):
-            return
         action_location = get_location_from_action_body(body)
         if action_location:
             set_active_case_location(action_location)
+        active_case = get_active_case_state() or get_active_risk_data()
+        actor_id = body.get("user", {}).get("id")
+        if not (
+            permissions.has_any_role(actor_id, {permissions.APPROVER})
+            or can_user_act_for_partner(actor_id, active_case)
+        ):
+            respond(response_type="ephemeral", text="You do not have permission to perform this action.")
+            return
         active_case = get_active_case_state() or get_active_risk_data()
         if not is_case_ready_to_confirm_covered(active_case):
             not_ready_message(respond)
@@ -6212,10 +6279,8 @@ def build_app() -> App:
             respond(
                 response_type="ephemeral",
                 text=(
-                    "This partner needs a route before approval.\n\n"
-                    f"Add a Slack user route:\n`/continuity partner-route-set {partner_name} @username`\n\n"
-                    f"Or add a channel route:\n`/continuity partner-route-set {partner_name} #partner-channel`\n\n"
-                    "If using a channel, invite the app there first with `/invite @Continuity`."
+                    "This partner needs a Slack user route before approval.\\n\\n"
+                        f"Add one with:\\n`/continuity partner-route-set {partner_name} @username`"
                 ),
             )
             return
@@ -6343,7 +6408,7 @@ def build_app() -> App:
             return
         respond(
             response_type="in_channel",
-            text="Candidate saved as a pending partner. Add a channel or Slack user route, then approve it before live use.",
+            text="Candidate saved as a pending partner. Add a partner Slack user route, then approve it before live use.",
         )
 
     @app.action("reject_partner_candidate")
@@ -6500,6 +6565,61 @@ def build_app() -> App:
             respond(text="This alert is active again.")
         publish_app_home(client, body.get("user", {}).get("id"))
 
+    @app.action("approve_escalation")
+    def handle_approve_escalation(ack, body, respond, client):
+        ack()
+        if not permissions.require_any_role(body.get("user", {}).get("id"), {permissions.APPROVER}, respond):
+            return
+        location = extract_location_from_action_value((body.get("actions") or [{}])[0].get("value", ""))
+        if location:
+            set_active_case_location(location)
+        active_case = get_active_case_state() or get_active_risk_data()
+        apply_case_transition(
+            state_machine.ESCALATED,
+            actor=body.get("user", {}).get("id", "coordinator"),
+            reason="Escalation approved in the approval channel.",
+            force=True,
+        )
+        reviewed_case = get_active_case_state() or active_case
+        escalation_channel_id = escalation_router.get_escalation_channel()
+        if client and escalation_channel_id:
+            safe_slack_call(
+                client.chat_postMessage,
+                channel=escalation_channel_id,
+                text="Escalated continuity case",
+                blocks=escalation_router.build_escalation_summary_blocks(reviewed_case),
+            )
+        blocks = [
+            build_header_block("Escalation approved"),
+            build_text_section("Status", f"{display_service_name(reviewed_case.get('service'))} in {display_location_name(reviewed_case.get('location'))}"),
+            build_text_section("Next", "Escalation approved here. A simple case summary has been sent to the escalation channel for active coordination."),
+            build_footer_context(reviewed_case.get("id")),
+        ]
+        if not update_interactive_message(client, body, "Escalation approved.", blocks):
+            respond(response_type="in_channel", text="Escalation approved.", blocks=blocks)
+        publish_app_home(client, body.get("user", {}).get("id"))
+
+    @app.action("deny_escalation")
+    def handle_deny_escalation(ack, body, respond, client):
+        ack()
+        if not permissions.require_any_role(body.get("user", {}).get("id"), {permissions.APPROVER}, respond):
+            return
+        location = extract_location_from_action_value((body.get("actions") or [{}])[0].get("value", ""))
+        if location:
+            set_active_case_location(location)
+        active_case = get_active_case_state() or get_active_risk_data()
+        apply_case_transition(
+            state_machine.INVESTIGATING,
+            actor=body.get("user", {}).get("id", "coordinator"),
+            reason="Escalation denied in the approval channel.",
+            force=True,
+        )
+        updated_case = get_active_case_state() or active_case
+        blocks = build_risk_card_blocks(updated_case)
+        if not update_interactive_message(client, body, "Escalation denied. Case returned to investigation.", blocks):
+            respond(response_type="in_channel", text="Escalation denied. Case returned to investigation.", blocks=blocks)
+        publish_app_home(client, body.get("user", {}).get("id"))
+
     @app.action("autopilot_escalate")
     def handle_autopilot_escalate(ack, body, respond, client):
         ack()
@@ -6526,19 +6646,27 @@ def build_app() -> App:
                 respond(text=f"No risk data could be built for {location}.")
             return
 
-        apply_case_transition(state_machine.ESCALATED, actor=body.get("user", {}).get("id", "user"), reason="Autopilot escalation requested.", force=True)
+        apply_case_transition(state_machine.ESCALATION_REVIEW_PENDING, actor=body.get("user", {}).get("id", "user"), reason="Autopilot escalation requested.", force=True)
         autopilot_engine.clear_location_service(location, service)
+        route_escalation_alert(
+            client,
+            get_channel_id_from_body(body),
+            risk_data,
+            "Autopilot escalation requested.",
+        )
         escalation_blocks = [
-            build_header_block("Case escalated"),
+            build_header_block("Waiting for escalation approval"),
             build_text_section("Status", f"{service or 'Service'} in {location}"),
-            build_text_section("Next", "Coordinator review is needed before partner handoff continues."),
+            build_text_section("Next", "Open the approval channel or run `/continuity escalations`, then approve or deny this escalation request there."),
         ]
-        if not update_interactive_message(client, body, f"{location} has been escalated for coordinator review.", escalation_blocks):
-            respond(text=f"{location} has been escalated for coordinator review.", blocks=escalation_blocks)
+        if not update_interactive_message(client, body, f"{location} is waiting for escalation approval.", escalation_blocks):
+            respond(text=f"{location} is waiting for escalation approval.", blocks=escalation_blocks)
         publish_app_home(client, body.get("user", {}).get("id"))
 
     return app
 
+
+app = None
 
 if __name__ == "__main__":
     app = build_app()

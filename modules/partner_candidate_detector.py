@@ -493,6 +493,21 @@ def _extract_location_hint(text: str, known_locations: list[str] | None = None) 
     return match.group(0) if match else ""
 
 
+def _sanitize_location_hint(location_hint: str, text: str, known_locations: list[str] | None = None) -> str:
+    candidate = str(location_hint or "").strip()
+    if not candidate:
+        return ""
+    known_locations = known_locations or []
+    lowered_text = text.lower()
+    if candidate.lower() in lowered_text:
+        return candidate
+    for location in known_locations:
+        normalized_location = str(location or "").strip()
+        if normalized_location and normalized_location.lower() == candidate.lower() and normalized_location.lower() in lowered_text:
+            return normalized_location
+    return ""
+
+
 def _extract_service_hint(text: str, known_services: list[str] | None = None) -> str:
     known_services = known_services or []
     normalized = normalize_text(text)
@@ -640,7 +655,7 @@ def extract_partner_candidate_with_ai(
             "candidate_name": str(parsed.get("candidate_name", "")).strip(),
             "candidate_type": str(parsed.get("candidate_type", "unknown")).strip().lower(),
             "service_hint": str(parsed.get("service_hint", "")).strip(),
-            "location_hint": str(parsed.get("location_hint", "")).strip(),
+            "location_hint": _sanitize_location_hint(str(parsed.get("location_hint", "")).strip(), text, known_locations),
             "confidence": float(parsed.get("confidence", 0.0) or 0.0),
             "reason": str(parsed.get("reason", "")).strip(),
             "ai_used": True,

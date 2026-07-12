@@ -76,30 +76,13 @@ def build_partner_registration_modal(source_channel_id: str = "") -> dict[str, A
             },
             {
                 "type": "input",
-                "block_id": "route_type_input",
-                "label": {"type": "plain_text", "text": "Route type"},
-                "element": {
-                    "type": "static_select",
-                    "action_id": "value",
-                    "initial_option": {
-                        "text": {"type": "plain_text", "text": "Channel"},
-                        "value": "CHANNEL",
-                    },
-                    "options": [
-                        {"text": {"type": "plain_text", "text": "Channel"}, "value": "CHANNEL"},
-                        {"text": {"type": "plain_text", "text": "Slack user"}, "value": "USER"},
-                    ],
-                },
-            },
-            {
-                "type": "input",
                 "block_id": "route_value_input",
-                "label": {"type": "plain_text", "text": "Route"},
-                "hint": {"type": "plain_text", "text": "For Channel use #partner-channel or C12345678. For Slack user choose Slack user above, then use @user or U12345678."},
+                "label": {"type": "plain_text", "text": "Partner Slack user"},
+                "hint": {"type": "plain_text", "text": "Use the person who should receive and respond to handoff requests, for example @name or U12345678."},
                 "element": {
                     "type": "plain_text_input",
                     "action_id": "value",
-                    "placeholder": {"type": "plain_text", "text": "#partner-carebridge or C12345678"},
+                    "placeholder": {"type": "plain_text", "text": "@partner-contact"},
                 },
             },
             {
@@ -124,12 +107,10 @@ def build_partner_review_blocks(partner: dict[str, Any], include_actions: bool =
     services = ", ".join(partner.get("services_supported", [])) or "Not provided"
     locations = ", ".join(partner.get("coverage_locations", [])) or "Not provided"
     constraints = ", ".join(partner.get("constraints", [])) or "None shared"
-    notification_channel = str(partner.get("notification_channel", "")).strip() or "Not provided"
     slack_user_id = str(partner.get("slack_user_id", "")).strip() or "Not provided"
-    route_ready = "Yes" if notification_channel != "Not provided" or slack_user_id != "Not provided" else "No"
+    route_ready = "Yes" if slack_user_id != "Not provided" else "No"
     route_lines = [
         f"*Ready:* {route_ready}",
-        f"*Channel:* {notification_channel}",
         f"*Slack user:* {slack_user_id}",
     ]
     header_text = {

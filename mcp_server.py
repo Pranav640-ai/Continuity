@@ -1,4 +1,4 @@
-﻿from __future__ import annotations
+from __future__ import annotations
 
 from typing import Any
 
@@ -12,6 +12,11 @@ from core.partner_resource_tool import find_replacement_partner_tool
 
 app = FastAPI(title="Continuity MCP Server")
 database.init_db()
+
+
+@app.get("/health")
+def health() -> dict[str, str]:
+    return {"status": "ok"}
 
 
 def build_tool_catalog() -> dict[str, list[str]]:
@@ -59,6 +64,7 @@ def partner_resource_matcher(payload: dict[str, Any]) -> dict[str, Any]:
     return {
         "partner_name": selected_partner.get("name"),
         "contact_channel": selected_partner.get("contact_channel") or selected_partner.get("notification_channel"),
+        "slack_user_id": selected_partner.get("slack_user_id", ""),
         "capacity": selected_partner.get("capacity") or selected_partner.get("capacity_status"),
         "distance": selected_partner.get("distance_km"),
         "match_reasoning": tool_result.get("reasoning", []),

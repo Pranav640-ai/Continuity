@@ -46,7 +46,7 @@ def safe_public_summary(text: str) -> str:
     sanitized = sanitized.replace("backend", "").replace("provider", "")
     sanitized = sanitized.replace("stack trace", "").replace("raw error", "")
     sanitized = re.sub(r"\s{2,}", " ", sanitized).strip(" -:\n\t")
-    return sanitized or "Operational context available."
+    return sanitized or "Details not shared."
 
 
 def sanitize_case_for_role(case: dict[str, Any] | None, role: str) -> dict[str, Any]:

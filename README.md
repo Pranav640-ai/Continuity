@@ -176,7 +176,7 @@ In a real workspace walkthrough, show this path end to end:
 4. Show the **Detected provider candidates** queue.
 5. Click **Add as pending partner**.
 6. Then show the follow-up operational step:
-   - add a Slack route with `/continuity partner-route-set PartnerName #channel` or `/continuity partner-route-set PartnerName @user`
+   - add a partner Slack user with `/continuity partner-route-set PartnerName @user`
    - linked partner contacts can update their own route with the same command
 7. Finish by approving the provider for live use.
 
@@ -542,7 +542,7 @@ Recommended path:
 - `/continuity partner-review`
 - `/continuity approve-partner PartnerName`
 - `/continuity deactivate-partner PartnerName`
-- `/continuity partner-route-set PartnerName #channel-or-@user`
+- `/continuity partner-route-set PartnerName @user`
 - `/continuity partner-capacity PartnerName AVAILABLE`
 - `/continuity partner-load PartnerName 1 3`
 - `/continuity reset confirm` clears cases and activity, keeps setup and partners
@@ -674,7 +674,7 @@ Manual Slack testing should cover:
 
 ## Current implementation notes
 
-- providers need either a Slack channel route or a Slack user route before they are operationally ready for live handoff
+- providers need a Slack user route before they are operationally ready for live handoff
 - detected provider suggestions are saved as partner candidates first
 - approval alone is not enough if the provider has no route
 - if hosted AI is not configured, the workflow still runs with local/rule-based summaries

@@ -410,6 +410,7 @@ def generate_continuity_guide(risk_data: dict[str, Any], partner_data: dict[str,
 
 
 def generate_handoff_brief(risk_data: dict[str, Any], partner_data: dict[str, Any] | None) -> str:
+
     ai_brief = _generate_with_fallback(
         [
             {

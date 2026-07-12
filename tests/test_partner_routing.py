@@ -3,8 +3,8 @@ from __future__ import annotations
 from core import partner_resource_tool
 
 
-def test_is_partner_routable_accepts_channel_or_user():
-    assert partner_resource_tool.is_partner_routable({"notification_channel": "CPARTNER", "slack_user_id": ""}) is True
+def test_is_partner_routable_requires_slack_user():
+    assert partner_resource_tool.is_partner_routable({"notification_channel": "CPARTNER", "slack_user_id": ""}) is False
     assert partner_resource_tool.is_partner_routable({"notification_channel": "", "slack_user_id": "U123"}) is True
     assert partner_resource_tool.is_partner_routable({"notification_channel": "", "slack_user_id": ""}) is False
 

@@ -56,7 +56,7 @@ def is_at_risk_status(status: str | None) -> bool:
 
 def is_escalated_status(status: str | None) -> bool:
     normalized = normalize_status(status)
-    return any(token in normalized for token in ["escalated", "partner declined"])
+    return normalized in {"waiting coordinator review", "escalated"} or "partner declined" in normalized
 
 
 def is_partner_notified_status(status: str | None) -> bool:
@@ -94,8 +94,10 @@ def is_near_deadline(case: dict) -> bool:
 
 def get_status_priority(status: str | None) -> int:
     normalized = normalize_status(status)
-    if normalized == "escalated" or "declined" in normalized:
+    if normalized == "escalated":
         return 100
+    if normalized == "waiting coordinator review" or "declined" in normalized:
+        return 96
     if normalized in {"partner accepted", "coverage confirmation pending"}:
         return 92
     if normalized in {"handoff draft", "approved"}:

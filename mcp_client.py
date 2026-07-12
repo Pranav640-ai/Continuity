@@ -12,8 +12,8 @@ from core.partner_matcher import find_replacement_partner_result
 
 
 logger = logging.getLogger(__name__)
-MCP_BASE_URL = str(os.getenv("MCP_BASE_URL", "http://localhost:8080") or "http://localhost:8080").rstrip("/")
-_TIMEOUT_SECONDS = min(float(os.getenv("MCP_TIMEOUT_SECONDS", "5") or 5), 5.0)
+MCP_SERVER_URL = os.getenv("MCP_SERVER_URL", "http://127.0.0.1:8080").rstrip("/")
+_TIMEOUT_SECONDS = float(os.getenv("MCP_TIMEOUT_SECONDS", "20") or 20)
 
 
 def _structured_error(tool_name: str, error: str) -> dict[str, Any]:
@@ -38,14 +38,18 @@ def _structured_success(tool_name: str, result: dict[str, Any], fallback_used: b
 
 
 def _request_json(method: str, path: str, payload: dict[str, Any] | None = None) -> dict[str, Any]:
-    url = f"{MCP_BASE_URL}{path}"
+    base_url = os.getenv("MCP_SERVER_URL", MCP_SERVER_URL).rstrip("/")
+    url = f"{base_url}{path}"
     try:
-        response = requests.request(
-            method=method.upper(),
-            url=url,
-            json=payload,
-            timeout=_TIMEOUT_SECONDS,
-        )
+        if method.upper() == "POST":
+            response = requests.post(url, json=payload, timeout=_TIMEOUT_SECONDS)
+        else:
+            response = requests.request(
+                method=method.upper(),
+                url=url,
+                json=payload,
+                timeout=_TIMEOUT_SECONDS,
+            )
         response.raise_for_status()
     except requests.RequestException as error:
         logger.exception("MCP connection error for %s %s", method.upper(), url)
@@ -90,6 +94,7 @@ def _direct_match_partner(service_type: str, location: str, urgency_level: int =
         return {
             "partner_name": None,
             "contact_channel": None,
+            "slack_user_id": "",
             "capacity": None,
             "distance": None,
             "match_reasoning": tool_result.get("reasoning", ["No partner matched the required service and location"]),
@@ -103,6 +108,7 @@ def _direct_match_partner(service_type: str, location: str, urgency_level: int =
     return {
         "partner_name": selected_partner.get("name"),
         "contact_channel": selected_partner.get("contact_channel") or selected_partner.get("notification_channel"),
+        "slack_user_id": selected_partner.get("slack_user_id", ""),
         "capacity": selected_partner.get("capacity_status") or selected_partner.get("capacity"),
         "distance": selected_partner.get("distance_km"),
         "match_reasoning": tool_result.get("reasoning", []),
@@ -124,6 +130,7 @@ def _normalize_partner_response(payload: dict[str, Any]) -> dict[str, Any]:
             "capacity_status": payload.get("capacity"),
             "contact_channel": payload.get("contact_channel"),
             "notification_channel": payload.get("contact_channel"),
+            "slack_user_id": payload.get("slack_user_id", ""),
             "notes": payload.get("notes", ""),
         }
     return {

@@ -10,20 +10,16 @@ def _block_by_id(view: dict, block_id: str) -> dict:
     raise AssertionError(f"Block {block_id!r} not found")
 
 
-def test_partner_registration_route_type_is_explicit_and_placeholder_matches_default():
+def test_partner_registration_requires_slack_user_route():
     view = partner_registration.build_partner_registration_modal("COPS")
 
-    route_type = _block_by_id(view, "route_type_input")["element"]
     route_value = _block_by_id(view, "route_value_input")
+    route_type_blocks = [block for block in view.get("blocks", []) if block.get("block_id") == "route_type_input"]
 
-    option_values = [option["value"] for option in route_type["options"]]
-    option_labels = [option["text"]["text"] for option in route_type["options"]]
-
-    assert route_type["initial_option"]["value"] == "CHANNEL"
-    assert option_values == ["CHANNEL", "USER"]
-    assert "Auto detect" not in option_labels
-    assert route_value["element"]["placeholder"]["text"] == "#partner-carebridge or C12345678"
-    assert "Slack user" in route_value["hint"]["text"]
+    assert route_type_blocks == []
+    assert route_value["label"]["text"] == "Partner Slack user"
+    assert route_value["element"]["placeholder"]["text"] == "@partner-contact"
+    assert "handoff requests" in route_value["hint"]["text"]
 
 
 def test_partner_review_card_uses_readable_sections():

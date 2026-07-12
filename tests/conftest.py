@@ -51,7 +51,7 @@ def sample_partners():
             "current_load": 0,
             "max_load": 3,
             "notification_channel": "CFOODLINE",
-            "slack_user_id": "",
+            "slack_user_id": "UPARTNER",
             "constraints": [],
             "last_response_status": "NONE",
             "last_response_at": "",

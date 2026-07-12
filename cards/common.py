@@ -6,8 +6,89 @@ from typing import Iterable
 from modules import evidence_explainer, privacy, state_machine
 
 
-STATUS_EMOJIS = {}
 MAX_MRKDWN_CHARS = 2900
+
+HEADER_KEYWORD_EMOJIS = {
+    "risk": "🚨",
+    "alert": "🚨",
+    "autopilot": "🚨",
+    "investigating": "🔎",
+    "provider": "🏢",
+    "partner": "🤝",
+    "directory": "📇",
+    "village": "📍",
+    "workspace": "⚙️",
+    "settings": "⚙️",
+    "command": "🧭",
+    "case": "📁",
+    "handoff": "📝",
+    "approval": "✅",
+    "approved": "✅",
+    "service accepted": "🤝",
+    "service covered": "✅",
+    "overview": "📊",
+    "dashboard": "📊",
+    "candidates": "🧩",
+    "escalated": "🔴",
+    "escalation": "🔴",
+    "daily briefing": "🌅",
+    "health": "🩺",
+    "external": "🌦️",
+}
+
+FIELD_LABEL_EMOJIS = {
+    "service": "🧩",
+    "location": "📍",
+    "deadline": "⏰",
+    "status": "📌",
+    "request": "📨",
+    "partner": "🤝",
+    "provider": "🏢",
+    "replacement provider": "🏢",
+    "current provider/team": "🏠",
+    "current provider": "🏠",
+    "affected group": "👥",
+    "people served": "👥",
+    "confidence": "🎯",
+    "capacity": "📦",
+    "route": "📬",
+    "organization": "🏢",
+    "digest channel": "🌅",
+    "digest time": "🌅",
+    "approval channel": "✅",
+    "escalation channel": "🔴",
+    "external watch": "🌦️",
+    "watch areas": "📍",
+    "total cases": "📁",
+    "active risks": "🚨",
+    "pending handoffs": "📝",
+    "services covered": "✅",
+}
+
+SECTION_TITLE_EMOJIS = {
+    "summary": "🧾",
+    "what happened": "🧾",
+    "reason": "🔎",
+    "evidence": "🔗",
+    "missing": "⚠️",
+    "next": "➡️",
+    "request": "📨",
+    "response options": "✅",
+    "coverage": "🗺️",
+    "constraints": "📋",
+    "status": "📌",
+    "route": "📬",
+    "case": "📁",
+}
+
+KNOWN_ALIAS_PREFIXES = {
+    ":stethoscope:": "🩺",
+    ":large_green_circle:": "🟢",
+    ":large_yellow_circle:": "🟡",
+    ":large_orange_circle:": "🟠",
+    ":red_circle:": "🔴",
+    ":rotating_light:": "🚨",
+}
 
 
 def normalize_status(status: str | None) -> str:
@@ -60,26 +141,56 @@ def truncate_mrkdwn(text: str, limit: int = MAX_MRKDWN_CHARS) -> str:
     return clean_text[: max(limit - 18, 0)].rstrip() + "\n... _truncated_"
 
 
+def _has_leading_icon(text: str) -> bool:
+    clean_text = str(text or "").strip()
+    if not clean_text:
+        return False
+    first = clean_text[0]
+    return ord(first) > 127 or clean_text.startswith(":") or first in {"!", "?"}
+
+
+def _replace_known_alias_prefix(text: str) -> str:
+    clean_text = str(text or "").strip()
+    for alias, emoji in KNOWN_ALIAS_PREFIXES.items():
+        if clean_text.startswith(alias):
+            return emoji + clean_text[len(alias):]
+    return clean_text
+
+
+def _decorate_text(text: str, emoji_map: dict[str, str]) -> str:
+    clean_text = _replace_known_alias_prefix(str(text or "").strip())
+    if not clean_text or _has_leading_icon(clean_text):
+        return clean_text
+    lower_text = clean_text.lower()
+    for key, emoji in emoji_map.items():
+        if key in lower_text:
+            return f"{emoji} {clean_text}"
+    return clean_text
+
+
 def build_header_block(title: str) -> dict:
+    decorated_title = _decorate_text(title, HEADER_KEYWORD_EMOJIS)
     return {
         "type": "header",
-        "text": {"type": "plain_text", "text": title},
+        "text": {"type": "plain_text", "text": decorated_title[:150]},
     }
 
 
 def build_fields_section(field_pairs: Iterable[tuple[str, str]]) -> dict:
     fields = []
     for label, value in field_pairs:
+        clean_label = _decorate_text(str(label or ""), FIELD_LABEL_EMOJIS)
         clean_value = truncate_mrkdwn(str(value or "Not available").strip() or "Not available", 650)
-        fields.append({"type": "mrkdwn", "text": f"*{label}*\n{clean_value}"})
+        fields.append({"type": "mrkdwn", "text": f"*{clean_label}*\n{clean_value}"})
     return {"type": "section", "fields": fields}
 
 
 def build_text_section(title: str, body: str) -> dict:
+    clean_title = _decorate_text(str(title or ""), SECTION_TITLE_EMOJIS)
     clean_body = truncate_mrkdwn(str(body or "Not available").strip() or "Not available")
     return {
         "type": "section",
-        "text": {"type": "mrkdwn", "text": f"*{title}*\n\n{clean_body}"},
+        "text": {"type": "mrkdwn", "text": f"*{clean_title}*\n\n{clean_body}"},
     }
 
 

@@ -24,10 +24,10 @@ def get_digest_time() -> str:
 
 def _case_line(case: dict[str, Any]) -> str:
     return (
-        f"• {build_status_badge(case.get('status'))} *{case.get('service', 'Unknown')}*\n"
-        f"  📍 {case.get('location', 'Unknown')}\n"
-        f"  👥 {case.get('affected_group', 'Unknown')}\n"
-        f"  ⏰ {case.get('deadline', 'Unknown')}"
+        f"- {build_status_badge(case.get('status'))} *{case.get('service', 'Unknown')}*\n"
+        f"  Location: {case.get('location', 'Unknown')}\n"
+        f"  People: {case.get('affected_group', 'Unknown')}\n"
+        f"  Deadline: {case.get('deadline', 'Unknown')}"
     )
 
 
@@ -55,9 +55,13 @@ def build_daily_digest(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
         case for case in normalized_cases
         if normalize_status(case.get("status")) in {"partner accepted", "coverage confirmation pending"}
     ]
+    waiting_coordinator_review = [
+        case for case in normalized_cases
+        if normalize_status(case.get("status")) == "waiting coordinator review"
+    ]
     escalated_cases = [
         case for case in normalized_cases
-        if normalize_status(case.get("status")) in {"escalated", "partner declined"}
+        if normalize_status(case.get("status")) == "escalated"
     ]
     covered_recently = [
         case for case in normalized_cases
@@ -68,14 +72,15 @@ def build_daily_digest(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
     pending_approvals = len(database.list_pending_handoff_approvals())
 
     impact_snapshot = (
-        f"• Near deadline: {len(near_deadline_cases)}\n"
-        f"• Waiting approval: {len(waiting_approval)}\n"
-        f"• Waiting partner response: {len(waiting_partner_response)}\n"
-        f"• Waiting service confirmation: {len(waiting_service_confirmation)}\n"
-        f"• Escalated: {len(escalated_cases)}\n"
-        f"• Service confirmations completed: {confirmations_completed}\n"
-        f"• Pending provider reviews: {pending_partner_reviews}\n"
-        f"• Approval requests in queue: {pending_approvals}"
+        f"- Near deadline: {len(near_deadline_cases)}\n"
+        f"- Waiting approval: {len(waiting_approval)}\n"
+        f"- Waiting partner response: {len(waiting_partner_response)}\n"
+        f"- Waiting service confirmation: {len(waiting_service_confirmation)}\n"
+        f"- Waiting coordinator review: {len(waiting_coordinator_review)}\n"
+        f"- Escalated: {len(escalated_cases)}\n"
+        f"- Service confirmations completed: {confirmations_completed}\n"
+        f"- Pending provider reviews: {pending_partner_reviews}\n"
+        f"- Approval requests in queue: {pending_approvals}"
     )
 
     blocks = [
@@ -84,6 +89,7 @@ def build_daily_digest(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
         _section_text("🟡 Waiting approval", waiting_approval),
         _section_text("🟠 Waiting partner response", waiting_partner_response),
         _section_text("🟣 Waiting service confirmation", waiting_service_confirmation),
+        _section_text("🟤 Waiting coordinator review", waiting_coordinator_review),
         _section_text("🔴 Escalated", escalated_cases),
         _section_text("✅ Covered recently", covered_recently),
     ]
